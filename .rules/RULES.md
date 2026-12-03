@@ -53,12 +53,12 @@ State after SYS-001 (build run 2, 2026-12-03): a governed Vite + React scaffold;
 
 | Item | State |
 | --- | --- |
-| `package.json` | name `mnd-system-webapp`; scripts `dev`, `build`, `preview`, `lint`, `test`, `test:watch`, `test:e2e`; exact pins (react 19.3.1, vite 6.4.5, vitest 5.1.0, eslint 10.15.0, Playwright 1.65.1, Testing Library). No Sass, router, query or OIDC dependency yet (SYS-003, SYS-004, SYS-007). |
+| `package.json` | name `mnd-system-webapp`; scripts `dev`, `build`, `preview`, `lint`, `test`, `test:watch`, `test:e2e`; exact pins (react 19.3.1, vite 6.4.5, vitest 5.1.0, eslint 10.15.0, Playwright 1.65.1, Testing Library). Also `eslint-plugin-boundaries` 7.4.4 and `eslint-import-resolver-typescript` 4.4.5 (SYS-002). No Sass, router, query or OIDC dependency yet (SYS-003, SYS-004, SYS-007). |
 | `src/` | `main.jsx` and a placeholder `App.jsx`; no styles yet (SYS-003). Smoke test in `tests/app.smoke.test.jsx`. |
 | `.rules/design/` | copies of the admin's static design plans 01–03 and README (status line says "plans only"). No `output/` track yet. |
 | `.rules/input/` | the unprocessed architecture draft and its processing summary (stage 2 of the setup run). |
 | `README.md` | what the app is, the commands, pointer to `CONTEXT.md`. |
-| Tooling | `vite.config.js` (aliases from `jsconfig.json`, `/api` dev proxy to `API_PROXY_TARGET`, watcher ignores `.rules/`), `eslint.config.js` (base; boundaries in SYS-002), `playwright.config.js` (port 5299, stubbed backends), `.env.example`. Copies are logged in `specs/shared-code-ledger.md`. |
+| Tooling | `vite.config.js` (aliases from `jsconfig.json`, `/api` dev proxy to `API_PROXY_TARGET`, watcher ignores `.rules/`), `eslint.config.js` (base, boundaries, UI-framework ban; `tests/architecture/` regression test), `playwright.config.js` (port 5299, stubbed backends), `.env.example`. Copies are logged in `specs/shared-code-ledger.md`. |
 
 Facts to rely on (verified against backend source, 2026-12-03):
 - Real platform routes are `/system/...` in the backends; the browser reaches them as `/api/system/...` through the gateway. The draft's `/api/v1/sys/*` root does not exist.
@@ -206,7 +206,7 @@ src/
   features/<domain>/  One folder per platform domain. index.js is its public API
   styles/             Global SCSS foundation (§6)
 ```
-Planned feature folders (created only by the task that fills them): `iam` (session, access model, sign-in, step-up), `system` (workflows, notifications, search, dashboard, ui defaults, outbox), `security` (platform roles, MFA reset, clients, audit; name final after ADR-002), `moderation` (chat reports; only if ADR-002 chooses A), `localmarket`, `feedback` (only if ADR-002 chooses A). Inside a feature use `api/`, `components/`, `hooks/`, `pages/`, `utils/`; create a subfolder only when it has a file.
+Planned feature folders (created only by the task that fills them): `iam` (session, access model, sign-in, step-up), `system` (workflows, notifications, search, dashboard, ui defaults, outbox), `security` (platform roles, MFA reset, clients, audit; final name chosen by SYS-021), (chat moderation, local market and feedback screens stay in the admin app, ADR-002 = B). Inside a feature use `api/`, `components/`, `hooks/`, `pages/`, `utils/`; create a subfolder only when it has a file.
 
 ### Routes
 - `src/app/routes/route-table.js` is the only list of routes. Each entry declares layout, access rule, availability and navigation section. Never hard-code navigation elsewhere.

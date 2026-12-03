@@ -1,6 +1,6 @@
 # SYS-002: Enforce architecture boundaries
 
-- **Status:** Proposed (not started)
+- **Status:** Completed (2026-12-03, build run 2; autopilot)
 - **Priority:** P0
 - **Plan:** [Foundation and contract discovery](../../plans/01-foundation-and-contract-discovery.md)
 - **Specification:** `RULES.md` §8 (layout, import rules, aliases)
@@ -27,3 +27,5 @@ Make the layers `app → features → common` and the feature public API (`index
 
 ## Ledger
 - 2026-12-03 (setup run 1): brief written. Nothing started.
+- 2026-12-03 (build run 2): copied the boundaries block, test and fixtures (ledger). Added exact-pinned `eslint-plugin-boundaries` 7.4.4 and `eslint-import-resolver-typescript` 4.4.5 (both already used by the admin app; required by the brief). Moved `App.jsx` to `src/app/` so every file belongs to a layer; `src/styles` and `src/features` stay uncreated until a file exists. 19 boundary cases (3 more than the admin's, incl. tailwind) + message assertions.
+- Gates: `npm run lint` pass; `npx vitest run tests/architecture tests/app.smoke.test.jsx --maxWorkers=2` 22/22 pass; `npm run build` pass; a stray `src/stray/a.js` was reported by lint (checked, then removed). Full suite: not run (scoped per testing plan).

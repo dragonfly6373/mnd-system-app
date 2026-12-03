@@ -13,3 +13,5 @@ Every file copied from `/mnd-admin-webapp` gets one row. Fixes found here are re
 | `package.json` pins | `package.json` | unknown (as above) | exact pins for the subset needed now; `react`/`react-dom` 19.3.1 and `vite` 6.4.5 are the admin's installed versions (its ranges are `^19.1.0`, `^6.3.5`) | SYS-001 |
 | `package-lock.json` | `package-lock.json` | unknown (as above) | seed only: `npm install` pruned it to this app's tree (a fresh resolve crashed npm 10.9.9 arborist with "edgesOut" on the peer set) | SYS-001 |
 | `index.html` | `index.html` | unknown (as above) | title `MND System` | SYS-001 |
+| `eslint.config.js` (boundaries block) | `eslint.config.js` | unknown (as above) | none beyond the SYS-001 base; message text trimmed (no plan link) | SYS-002 |
+| `tests/architecture/boundaries.test.js`, `tests/architecture/fixture/**` | same paths | unknown (as above) | fixture features renamed `catalog`→`iam`, `oms`→`system`; added a `tailwindcss` violation and a message assertion | SYS-002 |

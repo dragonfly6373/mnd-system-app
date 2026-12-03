@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react';
 import { expect, test } from 'vitest';
-import App from '../src/App.jsx';
+import App from '../src/app/App.jsx';
 
 test('renders the placeholder app', () => {
   render(<App />);
