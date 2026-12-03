@@ -1,41 +1,306 @@
-# Project Continuity & Agent Governance: Admin Web App
+# Project Continuity & Agent Governance: System Web App (`mnd-system-webapp`)
+
+This file is the canonical charter and session-startup contract for this repository. It adapts the governance of the sibling admin app (`/mnd-admin-webapp/.rules/RULES.md`), which is mature and runs under the same model. Where this file is silent, follow the admin file; where this app deliberately differs, an ADR in `.rules/adr/` records why.
 
 ## 1. Project Charter
 * **Base Directory:** `.rules`
-* **Core Goal:** adding more description
+* **Core Goal:** Build the platform operations control plane of the `com.mnd.store` platform: a browser app for system operators, security administrators and IT staff that works the platform-wide (`platform.*`) back-office surface of the backends (`mnd-store-api`, `mnd-iam-api`): workflow and event operations, notification and search health, platform security and IAM administration, audit, and platform configuration. It is a thin, permission-driven client of the real backend contracts. It does not own business rules, money logic or identity data.
+* **Position next to the admin app:** `mnd-admin-webapp` is the merchant/store control plane and today also hosts several platform screens. Which platform screens live in which app is **OPEN (needs user decision)**, recorded in [ADR-002](adr/ADR-002-scope-split-with-admin-webapp.md). Until the user answers, no task may build, move or duplicate a screen that the admin app already ships.
 * **Invariants & Non-Goals:**
   * **Invariants:**
-    - adding more description
+    - **Backend contracts are the truth.** A route, field, permission code or behavior exists only if accepted backend docs (`.rules/backend-api/`, `.rules/iam-api/`) or backend source describe it. Anything else is a `SYSTEM-REQ` (§7), built behind a clearly marked provisional adapter, never as if it existed.
+    - **Platform scope only.** Every screen is gated by backend `platform.*` permission codes (never role names). There is no "current store" in this app. A store-scoped admin action is a non-goal.
+    - **One base URL, one token** (user decision 2026-12-03 (decision 25)): the app calls the single same-origin base `/api`. After the IAM cutover the gateway routes `/api/system/iam/**` to mnd-iam-api. No second API base URL, no second token audience, no extra CORS origin, no client-side proxy to a backend.
+    - **No secrets in the browser.** No secret API keys (`sk_…`), no client secrets, no credentials in `VITE_*` values. Tokens live in memory only (never `localStorage`/`sessionStorage`).
+    - **Guards only control rendering.** The backend decides access; every page still handles a 403 and the step-up flow.
+    - **Styling goes through the shared SCSS foundation in `src/styles/`** (§6). No Tailwind, no UI component library, no CDN (ADR-001).
+    - `.rules/backend-api/` and `.rules/iam-api/` are read-only symlinks into the backend repositories. Requests go to the contract folders only (§7).
+    - Never push to a remote. Never touch the sibling repositories (they are read-only references).
   * **Non-Goals:**
-    - adding more description
+    - Merchant/store workflows (catalog, pricing for a store, orders, fulfillment, store settings): they belong to `mnd-admin-webapp`.
+    - Business logic, state machines, validation authority or permission evaluation on the client.
+    - A shared design system or component package published to a registry (see ADR-001: copy first).
+    - Offline mode, mobile apps, public/storefront pages, server-side rendering.
+    - TypeScript migration, Tailwind, Redux/Zustand-style global stores for server data, Axios.
 * **Ultimate Success Criteria:**
-  - adding more description
+  - A system operator or security administrator can sign in with the platform IdP and MFA, see only the screens their `platform.*` codes allow, and complete the supported operations (inspect and resume/cancel a failed workflow, read notification and search health, administer platform security) with every write confirmed, step-up protected where the backend demands it, and audited by the backend.
+  - Every screen maps to a verified backend route; every gap is a tracked `SYSTEM-REQ`; no screen duplicates one in the admin app (ADR-002).
+  - `npm run lint`, `npm test`, `npm run build`, and the stubbed Playwright suite pass; the live-stack suite passes on the host; accessibility checks (axe) pass on every screen; no console errors; no sideways scroll at phone width.
+
+### User decisions that bound this app
+Quote decisions as `user decision <date> (<id>)`; the source files are under `/contracts/admin-notes/`, `/contracts/backend-requests/processed/`, `/contracts/iam-requests/processed/`.
+- 2026-12-03 (decision 25): one base URL `/api`, one token; the gateway routes `/api/system/iam/**` to mnd-iam-api after the cutover (store E20-T02). Applied to this app unless a source says otherwise.
+- 2026-12-04 (follow-up 5): `platform.workflows.read` (list/detail/dashboard) versus `platform.workflows.operate` (resume/cancel).
+- 2026-12-04 (follow-up 8): the chat moderation UI was built in `mnd-admin-webapp` "avoiding delivery blocks for `mnd-system-webapp`".
+- 2026-12-03 (F): platform role management UI (TASK-032) is built in `mnd-admin-webapp`.
+- 2026-12-03 (Q18, Q20, Q21): MFA reset fallback (`platform.iam.mfa.reset`), client credentials only through a restricted platform route with step-up (`platform.iam.clients.manage`), `platform.workflows.operate` for stalled workflow operations.
+- Open decisions are listed in [`tasks/README.md`](tasks/README.md) §"Open user decisions".
 
 ## 2. External Referenced Resources & Local Paths
-- adding more description
+- `.rules/backend-api/` → symlink to `../../mnd-store-api/.rules` (resolves to `/mnd-store-api/.rules/`). Store-api charter, ADRs, SADs, tasks. **Read-only.**
+- `.rules/iam-api/` → symlink to `../../mnd-iam-api/.rules` (resolves to `/mnd-iam-api/.rules/`). IAM charter, ADRs, SADs, runbooks. **Read-only.**
+- Backend source (read-only, to verify a contract): `/mnd-store-api/src/`, `/mnd-iam-api/src/`.
+- Sibling admin app (read-only reference for conventions and code to copy from): `/mnd-admin-webapp/`.
+- Contract folders (the only places this project writes outside the repository):
+  - `/contracts/backend-requests/` for store-api requests (`processed/` holds answered ones; do not edit it).
+  - `/contracts/iam-requests/` for mnd-iam-api requests.
+  - `/contracts/admin-notes/` holds user decisions and notes addressed to clients (read-only for us).
+- `.rules/local.env`: gitignored machine-local values (live-test credentials). Never commit, never log.
 
 ## 3. Source-Verified Repository Structure
-* adding more description
+State at the baseline commit (`c436cd8`, 2026-12-03): a Vite + React starter copied from the admin repo. Nothing else is built.
+
+| Item | State |
+| --- | --- |
+| `package.json` | name is still `mnd-admin-webapp`; scripts `dev`, `build`, `preview` only; deps `react`, `react-dom` ^19.1, dev `vite` ^6.3.5. No lint, test, Sass, router or query dependency. (SYS-001 fixes this.) |
+| `src/` | `main.jsx`, `App.jsx` (a "MND ADMIN" welcome page) and `style.css` (starter CSS). To be replaced, not extended. |
+| `.rules/design/` | copies of the admin's static design plans 01–03 and README (status line says "plans only"). No `output/` track yet. |
+| `.rules/input/` | the unprocessed architecture draft and its processing summary (stage 2 of the setup run). |
+| `README.md` | empty. |
+
+Facts to rely on (verified against backend source, 2026-12-03):
+- Real platform routes are `/system/...` in the backends; the browser reaches them as `/api/system/...` through the gateway. The draft's `/api/v1/sys/*` root does not exist.
+- Envelope: `{ data, meta, errors }`; lists use `meta: { total, page, limit }` with `page` counting from 0.
+- Platform permission codes (`platform.*`) are effective only for an identity with an enabled MFA factor, so the permission list for an identity without MFA is empty. Store-api's `PlatformPermission` has 21 codes; mnd-iam-api's has 23 (adds `platform.iam.mfa.reset`, `platform.iam.clients.manage`).
+- A guarded mutation needs a step-up proof (`X-Step-Up-Token`, ADR-029) after a `403 STEP_UP_REQUIRED`.
 
 ### Runtime and Security Facts
-* adding more description
+* (Recorded by each task as conventions emerge; see §5 step 7. Empty at the baseline.)
 
 ## 4. Continuity File Structure & Operating Protocols
-The `.rules/` topology is structured as follows:
-- `adr/`: Architectural Decision Records documenting significant, durable architectural choices.
-- `specs/`: Technical specifications for protocol formats, message schemas, and agent interfaces.
-- `plans/`: Strategic roadmaps, phased integration plans, and milestone documentation.
-- `tasks/`: Task lifecycle directories:
-  - `tasks/*.md`: Currently active tasks being executed.
-  - `tasks/completed/`: Completed tasks archived for auditing.
-- `local.env`: Gitignored machine-local environment variables and API keys.
-- `RULES.md`: Canonical project charter and session startup instructions.
+The `.rules/` topology:
+- `adr/`: Architectural Decision Records (index in `adr/README.md`). Open decisions are ADRs with status `OPEN`.
+- `specs/`: specifications. `specs/02-1_SAD_System_Webapp.md` is the screen/journey/contract map.
+- `plans/`: phased plans with task IDs, dependencies and gates (index in `plans/README.md`).
+- `tasks/`: `README.md` (master roadmap, open decisions) and the lifecycle folders `backlog/`, `active/`, `completed/`.
+- `input/`: unprocessed inputs and their processing summaries (the original architecture draft lives here, verbatim).
+- `design/`: static design plans and, later, `design/output/` (the SCSS twin of `src/styles/`, §6).
+- `backend-api/`, `iam-api/`: read-only symlinks (§2, §7).
+- `local.env`: gitignored.
+- `RULES.md`: this file.
+- `/CONTEXT.md` (repo root): the short session entry point; it points here.
 
 ## 5. Session Bootstrapping & Agent Workflow
-When starting or resuming work in this repository:
-1. Read `.rules/RULES.md` to align with the project charter, constraints, and architecture.
-2. Inspect `.rules/tasks/active/` to identify the active task and current objectives.
-3. Review relevant architectural records in `.rules/adr/` and specifications in `.rules/specs/`.
-4. Transition task files between `backlog/`, `active/`, and `completed/` as implementation milestones are completed.
+Run each work session as a continuity cycle. On startup and resume:
 
+1. **Rebuild context.** Read `CONTEXT.md`, this file, `tasks/README.md`, the relevant plan in `plans/`, the task files, and the applicable `adr/` and `specs/` records. Check `git status` and `git log` before editing so existing work is preserved.
+2. **Sort and select work.** Review `tasks/active/` first, then the plan and `tasks/backlog/`. Order candidates by explicit priority, dependencies, gates (ADR-002, IAM cutover, `SYSTEM-REQ`) and readiness. Show the proposed order. If the next task is not already clear, offer a short choice and wait for the user's selection. If exactly one task is clearly active, proceed and say so. **Do not activate a task the user has not chosen.**
+3. **Process one task at a time.** Follow the task's scope and acceptance criteria. Update its ledger as work progresses (decisions, blockers, remaining work). Do not silently expand scope; raise conflicts for a focused decision.
+4. **Verify before completion.** Run the checks of the done checklist (§8) plus the task's own. Fix what the change broke. If verification is blocked, record the evidence and limitation and keep the task active.
+5. **Update task status.** Move the task to `completed/` only after its criteria are met and verification passed.
+6. **Update supporting documents** (plans, specs, ADRs) when implementation changes their assumptions. Avoid churn otherwise.
+7. **Update this file after each implemented task** when it adds a convention later tasks must follow (an access rule, a shared widget or style, a data/error convention, a test helper). Keep entries short and point to the code that shows the pattern (§3 "Runtime and Security Facts", §8, §9).
+8. **Commit locally; never push.** One commit per task on the current branch (see §10). Show the user the message.
+9. **Close the cycle.** Summarize what changed, what was verified, blockers; recommend the next task and the smallest useful next action.
+
+An empty `active/` folder is not permission to invent requirements. If nothing is actionable, report that and suggest a next step for the user to approve.
+
+## 6. Styling Rules (Mandatory)
+These rules are mandatory for every developer and agent. They are the admin app's rules (same shared token model, copied by decision, ADR-001) with the same enforcement.
+
+### Default stylesheet files
+The foundation lives in `src/styles/` (created by SYS-003 by copying the admin foundation and re-theming per `.rules/design/`).
+
+| File | Owns |
+| --- | --- |
+| `src/styles/variable.scss` | Design tokens only: CSS custom properties on `:root` (colors, typography, spacing, borders, radii, shadows, layers, widths, motion) and Sass breakpoint variables. |
+| `src/styles/layout.scss` | Page structure: shell, sidebar, main, header, page content/header/actions, grids, auth layout, and their breakpoints. |
+| `src/styles/style.scss` | The single entry point: loads `variable` and `layout` via `@use`, then reset/base, typography, components, states, utilities. |
+| `src/styles/fonts.scss` | `@font-face` for the self-hosted Inter and Material Design Icons fonts. Binaries and licences in `src/styles/fonts/`. |
+| `src/styles/icons.scss` | The `.mdi` base and one class per name in `$used`, from the vendored `src/styles/vendor/mdi-icons.scss`. Unknown names fail the build. |
+
+`style.scss` is imported exactly once, in `src/main.jsx`. No component or page imports a stylesheet of its own. The starter `src/style.css` is deleted by SYS-001/SYS-003.
+
+### Rules
+1. **Use existing classes first.**
+2. **Tokens, not literals.** Colors, spacing, sizes, radii, shadows, z-index and durations come from `var(--…)` tokens. No hardcoded hex/rgb, px/rem spacing or z-index numbers in components. Missing token → add it to `variable.scss`.
+3. **New styles go in the right file** (tokens → `variable.scss`; structure → `layout.scss`; components/states/utilities → `style.scss`). No other global stylesheets, per-page `.css`/`.scss`, CSS Modules or CSS-in-JS.
+4. **No inline styles** except a runtime-computed value that still references a token where one applies.
+5. **Sass modules:** `@use`/`@forward`, never `@import`. Media queries use the Sass breakpoint variables.
+6. **Naming:** semantic kebab-case classes; modifiers with `--`. No hashes.
+7. **Accessibility is part of the style:** keep the shared `:focus-visible` ring, reduced-motion support and non-color-only state indicators.
+8. **Stay in sync with the design track.** `src/styles/` and `.rules/design/output/scss/` must be identical (only `variable(s).scss`/`style(s).scss` file names differ). `tests/styles/design-sync.test.js` enforces it. After any change under `src/styles/` (a new icon name counts): `npm run design:build`, copy each changed file to `.rules/design/output/scss/`, run `npx vitest run tests/styles/design-sync.test.js` before committing.
+9. **No CSS or UI frameworks, no CDNs (ADR-001).** No Tailwind (the draft's choice is rejected), no component library; `npm run lint` rejects their imports. Fonts and icons are self-hosted.
+10. **Icons:** only the MDI webfont via `<Icon name>`; add a new name to `$used` in `icons.scss`. Icon-only controls need a text label.
+
+### Review checklist
+A UI change is complete only when it adds no stylesheet outside `src/styles/`, no inline visual styles, every value is a token, and `npm run build` has no Sass errors or deprecation warnings.
+
+### UI language
+Follow the admin app's UI language convention for user-facing text (copy `src/common` text conventions when SYS-009 creates the widgets; record the language decision in SYS-009's ledger). Code, comments, docs and commit messages are English.
+
+## 7. Backend API Documentation (Read-Only) and Requests
+`.rules/backend-api/` and `.rules/iam-api/` are symlinks into the backend repositories. Anything written through them lands in those repositories.
+
+### What is in them
+| Path | Use it for |
+| --- | --- |
+| `RULES.md` | Backend charter, module boundaries, conventions. |
+| `adr/` (`INDEX.md`, `QUICK-REFERENCE.md` in store-api) | Accepted architecture decisions. |
+| `specs/` (store-api) / `docs/` (IAM) | SADs, runbooks, processing summaries. Store `specs/02-9_SAD_System_Management.md` §13–§14 is the platform staff API reference. |
+| `plans/`, `tasks/` | Roadmap and implementation status: whether an endpoint is built or only planned. |
+| `examples/` | Reference payloads. |
+| `input/` | Backend-side inbox. **Do not write here** (see below). |
+
+### Read-only rule
+1. Do not create, edit, rename, move or delete anything under `.rules/backend-api/` or `.rules/iam-api/`.
+2. If backend docs look wrong, incomplete or contradict observed behavior, do not fix them; write a `SYSTEM-REQ` (type Clarification).
+3. Do not copy backend docs into this repo; link by relative path so there is one source of truth.
+4. The sibling repositories (`/mnd-admin-webapp`, `/mnd-store-api`, `/mnd-iam-api`) are never edited from here.
+
+### Source of truth for API contracts
+- A route, field, code or behavior is available only if accepted backend docs or implemented backend tasks/source describe it. Request files are proposals, not contracts, including ours.
+- Do not implement a screen against a requested API as if it existed. Until the backend accepts and documents it, build behind a mock or adapter clearly marked provisional, and note the dependency in the task ledger.
+- The backend records the outcome of a request (adopted, deferred, not adopted) in an ADR and moves the file to `processed/`. If a request file disappeared, look in `processed/` and the backend `adr/INDEX.md` before writing a new one.
+
+### Writing a request file
+One file per request, English, self-explanatory to a backend reader who has not seen this repo.
+- **Where:** `/contracts/backend-requests/` for mnd-store-api; `/contracts/iam-requests/` for mnd-iam-api. Which backend owns a route: `/system/iam/**`, `/auth/**` and step-up are IAM (via the gateway after the cutover, decision 25); everything else under `/system/**` is store-api. When unsure, address the store and name IAM as a co-owner.
+- **Filename:** `SYSTEM-REQ-<YYYY-MM-DD>-<kebab-case-summary>.md` (the `SYSTEM-REQ-` prefix marks this app; the admin app uses `ADMIN-REQ-`).
+- **Template:**
+
+```markdown
+# SYSTEM-REQ: <short title>
+
+- **Type:** New endpoint | Change request | Clarification
+- **Requested by:** mnd-system-webapp
+- **Target:** mnd-store-api | mnd-iam-api
+- **Date:** <YYYY-MM-DD>
+- **Priority:** Blocking | High | Normal
+- **Related system task:** <e.g. SYS-021, or "none">
+- **Related backend docs:** <relative paths to the ADRs/SADs this touches>
+- **Related decisions:** <user decision date (id), or "none">
+
+## Problem
+What the operator needs to do and why current APIs do not support it.
+
+## Current behavior
+The existing route/contract (with doc references or source paths), or "none".
+
+## Requested change
+Method + path, parameters/body, response shape (envelope), status and stable
+`errors[].code`/`reason` values, pagination/sorting/filtering, the `platform.*`
+permission required and whether step-up applies.
+
+## Example
+A sample request and response.
+
+## Constraints and open questions
+Compatibility, security (MFA, audit, personal data masking), performance,
+data ownership, and anything the backend needs to decide.
 ```
+- After writing the file, record its filename in the related task ledger and in the SAD row it unblocks. Requests that overlap an existing `ADMIN-REQ` should cite it instead of duplicating it.
+- A request file lives outside this repository; the task ledger carries the filename and a one-paragraph summary so the repo history stays self-explanatory.
+
+## 8. Architecture Boundaries (Mandatory)
+Source code is split into layers. `npm run lint` enforces the boundaries; a lint error is a failed check. (Adopted from the admin app; ADR-001.)
+
+### Layout
+```text
+src/
+  main.jsx            Vite entry: mounts <App/> and imports styles/style.scss (nothing else)
+  app/                Bootstrap, providers, router, route table, app-wide composition
+  common/             Domain-neutral code: HTTP client, query client, shared components, hooks, utils
+  features/<domain>/  One folder per platform domain. index.js is its public API
+  styles/             Global SCSS foundation (§6)
+```
+Planned feature folders (created only by the task that fills them): `iam` (session, access model, sign-in, step-up), `system` (workflows, notifications, search, dashboard, ui defaults, outbox), `security` (platform roles, MFA reset, clients, audit; name final after ADR-002), `moderation` (chat reports; only if ADR-002 chooses A), `localmarket`, `feedback` (only if ADR-002 chooses A). Inside a feature use `api/`, `components/`, `hooks/`, `pages/`, `utils/`; create a subfolder only when it has a file.
+
+### Routes
+- `src/app/routes/route-table.js` is the only list of routes. Each entry declares layout, access rule, availability and navigation section. Never hard-code navigation elsewhere.
+- A feature delivers a page by exporting it from its `index.js` and registering it lazily in the router.
+- Use backend permission codes, never role names (the draft's `SUPER_ADMIN`/`SYSTEM_OPERATOR` are rejected). Access rules are `Access.platform('platform.x.read', …)` (any of the codes), `Access.SESSION`, composed with `Access.any`/`Access.all`. This app has no store rules.
+- A route whose backend endpoint is missing is marked `unavailable` with its tracking `SYSTEM-REQ`, not hidden silently and not wired to a guess.
+- Guards only control rendering. Every page handles 403 (`ErrorState`/`AccessDeniedPage`). Platform codes are empty without MFA: a person without MFA sees an explanation (enroll MFA), not a bare denial.
+- The shell renders each page's `h1`, breadcrumbs and `document.title` from the route table; pages do not render their own `h1` (`usePageTitle()`, `<PageActions>`).
+
+### Import aliases
+| Alias | Path |
+| --- | --- |
+| `@app/*` | `src/app/*` |
+| `@common/*` | `src/common/*` |
+| `@features/*` | `src/features/*` |
+
+`jsconfig.json` `paths` is the single source of truth (Vite, ESLint resolver and editor read it). Keep it plain JSON. Use aliases across layers/features, relative imports within one.
+
+### Import rules
+| From → To | `app` | `common` | another feature | same feature/layer |
+| --- | --- | --- | --- | --- |
+| `main.jsx` | ✅ | ❌ | ❌ | — |
+| `app` | ✅ | ✅ | ✅ `index.js` only | ✅ |
+| `features/<x>` | ❌ | ✅ | ✅ `index.js` only | ✅ |
+| `common` | ❌ | ✅ | ❌ | ✅ |
+
+1. **Public API only.** Deep imports into another feature are lint errors.
+2. **One-way dependencies:** `app` → `features` → `common`.
+3. **Every file belongs to a layer** (`boundaries/no-unknown-files`).
+4. **No cross-feature state mutation;** use the other feature's public API or exported query keys.
+5. **Export deliberately.**
+6. Do not disable boundary rules inline; change a boundary only through an ADR.
+
+### Tooling
+- UI widgets are our own, in `src/common/components/ui/`. Never add a UI component library. Every interactive widget test includes `axeViolations()`. Overlays use `Dialog`/`Drawer`/`ConfirmDialog`. Forms that can lose edits use `useUnsavedChanges`. Lists use `DataTable` + `Pagination` + `FilterBar` with filters in the URL (`useUrlFilters`).
+- Language: JavaScript/JSX, automatic JSX runtime. React 19 + Vite (the draft's React 18 is superseded, ADR-001).
+- Router: `react-router` 7 (as in the admin app; the draft's "React Router v6" is superseded, ADR-001).
+- `eslint.config.js`: `@eslint/js` recommended, `eslint-plugin-react-hooks`, `eslint-plugin-boundaries`, the UI-framework import ban.
+- Dependencies are pinned exactly (as in the admin `package.json`). Adding a dependency needs a reason in the task ledger; installing is allowed only inside an activated task.
+
+### Done checklist for code changes
+- `npm run lint` passes.
+- `npm test` passes (includes `tests/architecture/` and `tests/styles/`).
+- `npm run build` passes (no Sass deprecation warnings).
+- UI change: stubbed Playwright for the touched screens passes, with `noSidewaysScroll`, a screenshot to `testInfo.outputPath()` and `axeViolations(page)` → `[]` at desktop and phone width.
+- The task ledger, `tasks/README.md` and this file are updated; the commit follows §10.
+
+## 9. API, Data and Error Conventions (Mandatory)
+The shared layer lives in `src/common/` (SYS-004). Features build on it and must not re-implement it. These conventions are copied from the admin app, which has proven them; the admin file has the reasoning and the code references.
+
+### Calling the backend
+- **Only through the shared client** (`useApiClient()` → `api.get/post/put/patch/delete`). No `fetch`, axios or other HTTP client in features. Endpoint functions live in `features/<domain>/api/`; `common/` is endpoint-free.
+- **Use only verified contracts** (§7). Unverified → `SYSTEM-REQ` + marked provisional adapter.
+- **What a call returns:** the client unwraps the envelope to `{ data, meta }`; every failure rejects with `ApiRequestError`.
+- **Never send secrets from the browser:** the client refuses `sk_…` bearer tokens and secret-key headers (the draft's `X-System-Api-Key` header is rejected).
+- **Authentication:** OIDC authorization code + PKCE against mnd-iam-api (`oidc-client-ts`), then the session established as in admin TASK-004/TASK-020. The session store holds the bearer token **in memory**; an explicit `Authorization` header wins only for MFA/device challenge steps owned by `iam`.
+- **Step-up (ADR-029):** guarded mutation → `useStepUp().withStepUp((headers) => api.put(path, body, { headers }), { action, targetRef })`; retries once with `X-Step-Up-Token` only after `403 STEP_UP_REQUIRED`; rejects with `StepUpCancelledError` on cancel. Never spend a proof on a no-op.
+- **Base URL:** `VITE_API_BASE_URL` (default `/api`). Dev: Vite proxies `/api/*` to `API_PROXY_TARGET` (default `http://localhost:8081`), stripping `/api`. No other base URL (§1).
+- **Gateway switch:** until the gateway routes `/api/system/iam/**`, IAM-only routes answer 404 from store-api. They sit behind one switch (`iamRoutesLive()` in `src/common/config/env.js`, `VITE_IAM_ROUTES_LIVE`, default off), as in admin.
+
+### Server state (TanStack Query)
+- Server data goes through TanStack Query, not `useEffect` + `useState`; pass the query `signal`. No Zustand for server data (the draft's session store with `persist` is rejected; ADR-001).
+- Keys come from `createQueryKeys('<domain>')`; export them from the feature `index.js`. Invalidate: create/delete → lists; update → detail + lists; feature-wide → `all`; another feature → its exported keys.
+- Retries: queries retry only on network/5xx (max 2); mutations never retry.
+- **Refresh policy for operational lists:** refetch on window focus, no interval polling (user decision 2026-12-04 (follow-up 6)). A "Refresh" button is always offered. Any exception (live trace polling) needs an ADR.
+- **Sensitive reads** (audited personal data, one-time tokens) use `gcTime: 0` mutations behind an explicit click and are never cached or logged.
+
+### Writes
+- Every operator write is confirmed (what, which record, consequence), awaits the server answer, and replaces/invalidates the cached record; the UI never shows a success the server has not confirmed.
+- Retry safety: a write that carries an `Idempotency-Key` gets one key per user intent; a write that is not replay-safe locks the form after an unknown outcome and says to check the record first. A state-machine action (resume, cancel) offers only what the current status allows; `404`/`409` close the dialog, explain, and reload.
+- Branch on stable `errors[].code`/`reason`, never on message text. Branch on HTTP status first: `UNAUTHORIZED`/`FORBIDDEN` codes arrive at the IAM cutover and today's `VALIDATION_ERROR` for 401/403 must keep working.
+
+### Errors
+`ApiRequestError.kind` comes from the HTTP status.
+
+| Status | `kind` | Handling |
+| --- | --- | --- |
+| 400 | `validation` | `fieldErrors[path]` next to inputs, `formErrors` above the form |
+| 401 | `unauthorized` | The session expires itself; features do nothing extra |
+| 403 | `forbidden` | Access-denied state; check `isStepUpRequired` and run the verification flow |
+| 404 / 409 / 429 | `not-found` / `conflict` / `rate-limited` | Explain what happened and offer the safe next step |
+| 422 | `unprocessable` | Domain rule; show the backend message |
+| 5xx, unreadable | `server` | `ErrorState` with retry |
+| no response | `network` | `ErrorState` with retry |
+
+`ErrorState` shows the request reference (`X-Request-Id`). `ErrorBoundary` wraps the app. Transport and query modules are plain JS with no React imports.
+
+### Tests
+- `npm test` runs Vitest (jsdom, Testing Library); tests are co-located `*.test.js(x)`; architecture tests in `tests/architecture/`, style tests in `tests/styles/`.
+- **Strict stubbed backends.** Unit and app tests stub `fetchImpl`; `renderApp` (`src/app/testing/render-app.jsx`) renders the real app with `ok`, `fail`, `paged`, `meResponse`. Playwright (`e2e/*.spec.js`, Chromium, desktop and phone width) answers `/api` calls with `backend.on('METHOD /path', …)`; **a call without an answer fails the test.** Keep the platform permission list in the test helpers equal to the backend `PlatformPermission` catalog (a test compares it with a fixture of the 23 IAM codes).
+- Live-stack specs (`e2e/live/`, `playwright.live.config.js`) run against the backend dev stack (store ADR-055), never in `npm test`; phone codes are scarce (ADR-029); traces stay off. Follow the admin conventions when SYS-005/SYS-032 create them.
+- Every route-table entry has a test that a person without the code is denied and sees no request for it.
+
+## 10. Git and Commit Format
+- Work only on the current branch of this worktree (`sandbox/main`). **Never push.**
+- Setup/governance commits: `docs(rules): <summary>`.
+- Task commits: `type(scope): summary (SYS-NNN)` with types `feat`, `fix`, `test`, `docs`, `refactor`, `chore`; scope = feature or layer; body lists what changed and any `SYSTEM-REQ` filed. One commit per task, including its task file, plan/spec updates and this file.
+- Commit messages end with the attribution line given by the harness for the session.
+- Never commit `.rules/local.env`, secrets or build output.
