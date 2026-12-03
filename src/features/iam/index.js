@@ -9,5 +9,11 @@ export { useSession } from './hooks/session-context.js';
 export { useCurrentIdentity } from './hooks/useCurrentIdentity.js';
 export { iamKeys, currentIdentityKey } from './api/identity-keys.js';
 export { invalidateIdentityOnForbidden } from './api/current-identity-api.js';
-export { safeReturnPath } from './utils/return-path.js';
+
+// Routing and access (SYS-008). Guards control rendering only; the backend authorizes every request.
+export { Access, evaluateAccess, IAM_PATHS, safeReturnPath } from './utils/access.js';
+export { useAccess } from './hooks/useAccess.js';
+export { CallbackRoute, RequireAccess, RequireSession, SignInRoute } from './components/RouteGuards.jsx';
 export { SignInPage } from './pages/SignInPage.jsx';
+export { AccessDeniedPage } from './pages/AccessDeniedPage.jsx';
+export { EnrollMfaPage } from './pages/EnrollMfaPage.jsx';

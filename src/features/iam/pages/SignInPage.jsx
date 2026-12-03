@@ -1,4 +1,5 @@
 import { lazy, Suspense } from 'react';
+import { useLocation } from 'react-router';
 import { Alert } from '@common/components/ui/Alert.jsx';
 import { Button } from '@common/components/ui/Button.jsx';
 import { AuthFailure } from '../components/AuthFailure.jsx';
@@ -15,8 +16,9 @@ const NOTICE = {
   [SessionStatus.LOGGED_OUT]: { tone: 'success', text: SIGN_IN_COPY.loggedOut },
 };
 
-/** Anonymous, expired and logged-out states. `returnTo` is where to land after sign-in. */
-export function SignInPage({ returnTo }) {
+/** Anonymous, expired and logged-out states. After sign-in the person returns to where they were (router state or the opened path). */
+export function SignInPage() {
+  const location = useLocation();
   const { status, busy, failure, signInKind, actions } = useSession();
   const notice = !failure && NOTICE[status];
 
@@ -26,7 +28,7 @@ export function SignInPage({ returnTo }) {
       <AuthFailure failure={failure} />
       {signInKind === 'redirect' && (
         <div className="inline">
-          <Button variant="primary" pending={busy} pendingLabel={SIGN_IN_COPY.redirecting} onClick={() => actions.signIn({ returnTo })}>
+          <Button variant="primary" pending={busy} pendingLabel={SIGN_IN_COPY.redirecting} onClick={() => actions.signIn({ returnTo: location.state?.from ?? actions.getReturnPath() })}>
             {SIGN_IN_COPY.continue}
           </Button>
         </div>

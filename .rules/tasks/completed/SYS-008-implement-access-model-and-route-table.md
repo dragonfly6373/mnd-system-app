@@ -1,6 +1,6 @@
 # SYS-008: Implement the access model and route table
 
-- **Status:** Proposed (not started)
+- **Status:** Completed (2026-12-03)
 - **Priority:** P0
 - **Plan:** [Identity and application shell](../../plans/02-identity-and-application-shell.md)
 - **Specification:** `RULES.md` §8 "Routes"; ADR-001 D5; SAD §2
@@ -30,3 +30,9 @@ One route table is the single source of routes, permission rules, availability a
 
 ## Ledger
 - 2026-12-03 (setup run 1): brief written. Nothing started. Under ADR-002 option B the `ADMIN`-host routes stay declared as `unavailable`/absent: the table must not wire them (ADR-002 = B, accepted 2026-12-03); the task decides the representation (omit versus declare) and records it.
+- 2026-12-03 (build run 3, autopilot: activated and completed): built `Access`/`evaluateAccess`/`needsPlatformGrant`, `useAccess`, guards (`RequireSession`, `SignInRoute`, `CallbackRoute`, `RequireAccess`), `EnrollMfaPage`, `AccessDeniedPage`, the route table (`src/app/routes/route-table.js`), `router.jsx`, `breadcrumbs.js`, `UnavailablePage`, `NotFoundPage`, a stand-in `OperationalLayout` (`src/app/layouts/ShellStandIn.jsx`, replaced by SYS-009) and the `renderApp` test helper (`src/app/testing/render-app.jsx`).
+- Representation decision (brief asked the task to decide): admin-hosted screens (workflows, notifications, search, chat reports, roles, local market, feedback, pricing) are **omitted** from the table, and a test fails if one appears; only this app's own planned screens are declared `unavailable` with their tracking id (`/ui-defaults`, `/events`, `/security/publishable-keys`, `/security/mfa-reset`, `/security/clients`, `/security/identities`). `/health` is a footer chip (SYS-006), not a route.
+- ASSUMPTION (needs user confirmation): the empty-grants rule is "empty platform list + a rule that needs a platform code, grants known" -> `/enroll-mfa`; the page words it by `mfaEnabled` (enroll vs "no platform permissions"). `src/features/iam/components/RouteGuards.jsx` `RequireAccess`.
+- ASSUMPTION (needs user confirmation): five MDI names were added to `$used` (`tune-variant`, `tray-full`, `account-key-outline`, `application-cog-outline`, `account-search-outline`); `src/styles/icons.scss` and the design twin updated, `design:build` and `tests/styles` pass.
+- Navigation-only-from-the-table is a test (`route-table.test.js`: no `to=`/`href=` with an in-app path except `/`), not a lint rule.
+- Gates: `npm run lint` pass; vitest `src/app src/features/iam tests/app.smoke.test.jsx tests/styles` pass (75 + 10; includes a denial test and an empty-grants test per table entry, each with the strict stub: only `GET /iam/me` is called); `npm run build` pass (postbuild check pass); Playwright `--list`: 6 tests (unchanged specs still valid: sign-in lands on the platform home); the per-route e2e needs the shell navigation (SYS-009). Full suite: not run (scoped per testing plan).

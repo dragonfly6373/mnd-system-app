@@ -3,11 +3,12 @@ import { useQuery } from '@tanstack/react-query';
 import { useApiClient } from '@common/api/ApiClientProvider.jsx';
 import { fetchCurrentIdentity, toGrants } from '../api/current-identity-api.js';
 import { currentIdentityKey } from '../api/identity-keys.js';
+import { UNKNOWN_GRANTS } from '../utils/access.js';
 import { SessionStatus } from '../utils/session-store.js';
 import { useSession } from './session-context.js';
 
 const IDENTITY_STALE_MS = 60_000;
-const UNKNOWN_GRANTS = Object.freeze({ known: false, platform: new Set() });
+
 
 /**
  * The signed-in person's identity from GET /iam/me: `{ me, grants, isLoading, error, refetch }`.
