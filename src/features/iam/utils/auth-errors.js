@@ -8,6 +8,7 @@ const BY_STEP = {
   idp: GENERIC,
   token: 'That value is not a readable access token. Paste the whole token.',
   'step-up': 'The verification could not be completed. Try again.',
+  renew: 'Your session could not be renewed, so you were signed out. Sign in again to continue.',
 };
 
 // Step-up (SYS-010): wording per failure kind. A 429 uses the common rate-limit text below, which names the limits.

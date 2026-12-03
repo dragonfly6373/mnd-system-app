@@ -28,9 +28,40 @@ describe('token sources', () => {
     await source.beginSignIn({ returnTo: '/x' });
     expect(manager.signinRedirect).toHaveBeenCalledWith({ state: { returnTo: '/x' } });
     const result = await source.completeSignIn(new URL('https://system.test/auth/callback?code=1'));
-    expect(result).toEqual({ accessToken: 'AT', expiresAt: '2027-01-15T08:00:00.000Z', subject: 'u-1', state: { returnTo: '/x' } });
+    expect(result).toEqual({ accessToken: 'AT', expiresAt: '2027-01-15T08:00:00.000Z', subject: 'u-1', state: { returnTo: '/x' }, renewable: false });
     expect(manager.removeUser).toHaveBeenCalled();
     expect(JSON.stringify(result)).not.toContain('IDT'); // the ID token is not kept
+  });
+
+  it('keeps the user (for its refresh token) in the in-memory manager only when the issuer sent one, and renews through it', async () => {
+    const manager = {
+      signinCallback: vi.fn(async () => ({ access_token: 'AT', refresh_token: 'RT-1', expires_at: 1_800_000_000, profile: { sub: 'u-1' }, state: {} })),
+      signinSilent: vi.fn(async () => ({ access_token: 'AT-2', refresh_token: 'RT-2', expires_at: 1_800_000_600, profile: { sub: 'u-1' } })),
+      revokeTokens: vi.fn(async () => {}),
+      removeUser: vi.fn(async () => {}),
+    };
+    const source = createOidcTokenSource(config, { userManager: manager });
+    const first = await source.completeSignIn(new URL('https://system.test/auth/callback?code=1'));
+    expect(first.renewable).toBe(true);
+    expect(JSON.stringify(first)).not.toContain('RT-1'); // the refresh token never leaves the manager
+    expect(manager.removeUser).not.toHaveBeenCalled();
+    const renewed = await source.renew();
+    expect(renewed).toEqual({ accessToken: 'AT-2', expiresAt: '2027-01-15T08:10:00.000Z', subject: 'u-1', renewable: true });
+    expect(JSON.stringify(renewed)).not.toContain('RT-2');
+    await source.signOut();
+    expect(manager.revokeTokens).toHaveBeenCalledWith(['refresh_token']);
+    expect(manager.removeUser).toHaveBeenCalled();
+  });
+
+  it('sign-out still drops the user when revocation fails', async () => {
+    const manager = { revokeTokens: vi.fn(async () => { throw new Error('no revocation endpoint'); }), removeUser: vi.fn(async () => {}) };
+    await createOidcTokenSource(config, { userManager: manager }).signOut();
+    expect(manager.removeUser).toHaveBeenCalled();
+  });
+
+  it('a renewal without an access token fails', async () => {
+    const manager = { signinSilent: vi.fn(async () => ({})) };
+    await expect(createOidcTokenSource(config, { userManager: manager }).renew()).rejects.toThrow(/access token/);
   });
 
   it('fails when the issuer returns no access token', async () => {

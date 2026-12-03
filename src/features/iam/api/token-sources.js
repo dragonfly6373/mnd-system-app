@@ -10,15 +10,17 @@
 //   isCallback(url): true when `url` is the issuer redirect back to this app
 //   beginSignIn(state)   redirect sources: navigate to the issuer; `state` comes back on the callback
 //   completeSignIn(url)  redirect sources: exchange the code -> { accessToken, expiresAt, subject, state }
-//   signOut()            forget anything the source holds locally
+//   renew()              optional: silent renewal with the in-memory rotating refresh token -> { accessToken, expiresAt, subject }
+//   signOut()            forget anything the source holds locally (the refresh token included)
 import { InMemoryWebStorage, UserManager, WebStorageStateStore } from 'oidc-client-ts';
 
 /**
  * - The signed-in user (access/ID tokens) is kept in memory only, never in browser storage.
  * - The PKCE verifier and our `state` sit in sessionStorage only for the round trip to the issuer;
  *   oidc-client-ts removes them when the callback is processed.
- * - No silent renew, no session monitoring, no refresh token: the session ends when the access token expires and
- *   the person signs in again (the issuer's own session makes that one redirect).
+ * - Silent renewal (user decision 2026-12-04 (D1)): the issuer's rotating refresh token stays in that same in-memory
+ *   store (never Storage, a cookie or a URL) and is used by `renew()`; there is no iframe renew and no session
+ *   monitoring. Without a refresh token the session ends at access-token expiry and the person signs in again.
  */
 export function createOidcUserManager(config) {
   return new UserManager({
@@ -29,10 +31,18 @@ export function createOidcUserManager(config) {
     scope: config.scope,
     userStore: new WebStorageStateStore({ store: new InMemoryWebStorage() }),
     stateStore: new WebStorageStateStore({ store: globalThis.sessionStorage }),
-    automaticSilentRenew: false,
+    automaticSilentRenew: false, // the session store schedules renewal itself (single in-flight, failure -> sign-in)
     monitorSession: false,
     loadUserInfo: false,
   });
+}
+
+function describe(user) {
+  return {
+    accessToken: user.access_token,
+    expiresAt: Number.isFinite(user.expires_at) ? new Date(user.expires_at * 1000).toISOString() : null,
+    subject: user.profile?.sub ?? null,
+  };
 }
 
 export function createOidcTokenSource(config, { userManager } = {}) {
@@ -46,16 +56,24 @@ export function createOidcTokenSource(config, { userManager } = {}) {
     async completeSignIn(url) {
       const user = await manager.signinCallback(url.href);
       if (!user?.access_token) throw new Error('The identity provider did not return an access token.');
-      const result = {
-        accessToken: user.access_token,
-        expiresAt: Number.isFinite(user.expires_at) ? new Date(user.expires_at * 1000).toISOString() : null,
-        subject: user.profile?.sub ?? null,
-        state: user.state ?? {},
-      };
-      await manager.removeUser(); // the session store holds the token; keep nothing else around
+      const result = { ...describe(user), state: user.state ?? {}, renewable: Boolean(user.refresh_token) };
+      // The session store holds the access token. Keep the manager's (in-memory) user only for its refresh token.
+      if (!result.renewable) await manager.removeUser();
       return result;
     },
-    signOut: () => manager.removeUser(),
+    async renew() {
+      const user = await manager.signinSilent(); // refresh_token grant; the rotated token replaces the old one in memory
+      if (!user?.access_token) throw new Error('The identity provider did not return an access token.');
+      return { ...describe(user), renewable: Boolean(user.refresh_token) };
+    },
+    async signOut() {
+      try {
+        await manager.revokeTokens(['refresh_token']); // best effort: end the refresh token at the issuer
+      } catch {
+        // revocation is not available or the issuer is unreachable; the token is dropped locally below
+      }
+      await manager.removeUser();
+    },
   };
 }
 

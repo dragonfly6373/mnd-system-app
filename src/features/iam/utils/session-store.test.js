@@ -139,6 +139,103 @@ describe('session store', () => {
     spy.mockRestore();
   });
 
+  describe('silent renewal (user decision 2026-12-04 (D1))', () => {
+    const renewable = (renew, extra = {}) => ({
+      completeSignIn: vi.fn(async () => ({ accessToken: 'AT-1', expiresAt: later(600_000), subject: 'id-1', state: {}, renewable: true })),
+      renew,
+      ...extra,
+    });
+    const live = (timers) => timers.pending.filter(Boolean);
+    const open = async (ctx) => ctx.store.start({ url: at('/auth/callback?code=c'), replaceUrl: ctx.replaceUrl });
+
+    it('renews before expiry and swaps the token without leaving the session', async () => {
+      const renew = vi.fn(async () => ({ accessToken: 'AT-2', expiresAt: later(1_200_000), subject: 'id-1', renewable: true }));
+      const ctx = setup({ source: renewable(renew) });
+      await open(ctx);
+      expect(ctx.timers.pending[1].delay).toBe(600_000 - 60_000);
+      await ctx.timers.pending[1].fn();
+      expect(renew).toHaveBeenCalledTimes(1);
+      expect(ctx.store.getAccessToken()).toBe('AT-2');
+      expect(ctx.store.getSnapshot()).toMatchObject({ status: 'authenticated', authIdentityId: 'id-1', failure: null });
+      expect(ctx.store.getSnapshot().expiresAt).toBe(later(1_200_000));
+      expect(ctx.timers.pending[0]).toBeNull(); // the old expiry timer was replaced
+      expect(ctx.timers.pending.slice(-2).map((t) => t.delay)).toEqual([1_200_000 - 5_000, 1_200_000 - 60_000]);
+      expect(JSON.stringify(ctx.store.getSnapshot())).not.toContain('AT-2');
+    });
+
+    it('runs one renewal at a time', async () => {
+      let resolve;
+      const renew = vi.fn(() => new Promise((r) => { resolve = r; }));
+      const ctx = setup({ source: renewable(renew) });
+      await open(ctx);
+      const first = ctx.timers.pending[1].fn();
+      ctx.timers.pending[1].fn(); // a second trigger while the first is in flight
+      expect(renew).toHaveBeenCalledTimes(1);
+      resolve({ accessToken: 'AT-2', expiresAt: later(1_200_000), subject: 'id-1', renewable: true });
+      await first;
+      expect(ctx.store.getAccessToken()).toBe('AT-2');
+    });
+
+    it('retries a failed renewal while the token lives, then ends the session with the renew step and drops the refresh token', async () => {
+      const renew = vi.fn(async () => { throw new Error('invalid_grant'); });
+      const ctx = setup({ source: renewable(renew) });
+      await open(ctx);
+      await ctx.timers.pending[1].fn(); // attempt 1 fails: a retry is scheduled, the session stays
+      expect(ctx.store.getSnapshot().status).toBe('authenticated');
+      const retry = live(ctx.timers).at(-1);
+      expect(retry.delay).toBe(10_000);
+      await retry.fn(); // attempt 2
+      await live(ctx.timers).at(-1).fn(); // attempt 3: out of tries
+      expect(renew).toHaveBeenCalledTimes(3);
+      expect(ctx.store.getSnapshot()).toMatchObject({ status: 'expired', failure: { step: 'renew' } });
+      expect(ctx.store.getAccessToken()).toBeNull();
+      expect(ctx.tokenSource.signOut).toHaveBeenCalled();
+    });
+
+    it('ends the session at once when the token is about to expire and renewal fails', async () => {
+      const ctx = setup({ source: renewable(vi.fn(async () => { throw new Error('invalid_grant'); }), { completeSignIn: vi.fn(async () => ({ accessToken: 'AT-1', expiresAt: later(12_000), subject: 'id-1', state: {}, renewable: true })) }) });
+      await open(ctx);
+      await ctx.timers.pending[1].fn();
+      expect(ctx.store.getSnapshot()).toMatchObject({ status: 'expired', failure: { step: 'renew' } });
+    });
+
+    it('refuses a renewed token of another identity', async () => {
+      const ctx = setup({ source: renewable(vi.fn(async () => ({ accessToken: 'AT-X', expiresAt: later(1_200_000), subject: 'someone-else', renewable: true }))) });
+      await open(ctx);
+      await ctx.timers.pending[1].fn();
+      await live(ctx.timers).at(-1).fn();
+      await live(ctx.timers).at(-1).fn();
+      expect(ctx.store.getAccessToken()).toBeNull();
+      expect(ctx.store.getSnapshot().status).toBe('expired');
+    });
+
+    it('a result that arrives after sign-out does not revive the session', async () => {
+      let resolve;
+      const ctx = setup({ source: renewable(vi.fn(() => new Promise((r) => { resolve = r; }))) });
+      await open(ctx);
+      const pending = ctx.timers.pending[1].fn();
+      await ctx.store.logout();
+      resolve({ accessToken: 'AT-2', expiresAt: later(1_200_000), subject: 'id-1', renewable: true });
+      await pending;
+      expect(ctx.store.getSnapshot().status).toBe('logged-out');
+      expect(ctx.store.getAccessToken()).toBeNull();
+    });
+
+    it('logout cancels the renewal timer and signs the source out', async () => {
+      const ctx = setup({ source: renewable(vi.fn()) });
+      await open(ctx);
+      await ctx.store.logout();
+      expect(live(ctx.timers)).toEqual([]);
+      expect(ctx.tokenSource.signOut).toHaveBeenCalled();
+    });
+
+    it('a session without a refresh token schedules no renewal', async () => {
+      const ctx = setup({ source: { renew: vi.fn() } });
+      await open(ctx);
+      expect(live(ctx.timers)).toHaveLength(1);
+    });
+  });
+
   describe('dev (manual) source', () => {
     it('uses a pasted token as the session with the subject and expiry from its claims', () => {
       const { store } = setup({ kind: 'manual' });

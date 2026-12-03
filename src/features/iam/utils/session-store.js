@@ -4,6 +4,7 @@
 //   anonymous | expired | logged-out --signIn--> (issuer redirect, MFA/device steps on the issuer's pages)
 //       --/auth/callback--> signing-in --code exchange--> authenticated
 //   authenticated --timer or 401 with the current token--> expired;  --logout--> logged-out
+//   authenticated --renewal timer (renewable sessions)--> authenticated with a new token, or expired + failure 'renew'
 //
 // The access token lives in a closure variable only and is never part of the snapshot, a storage or a URL.
 // A page reload starts signed out; the issuer's own session makes signing in again one redirect.
@@ -18,6 +19,9 @@ export const SessionStatus = Object.freeze({
 });
 
 const MAX_TIMER_MS = 2_147_483_647; // setTimeout overflows past ~24.8 days
+const RENEW_LEAD_MS = 60_000; // renew this long before expiry (at most half of the token lifetime)
+const RENEW_RETRY_MS = 10_000; // one more try after a failed renewal while the token still lives
+const MAX_RENEW_ATTEMPTS = 3;
 
 /** Claims of a JWT payload; null when the token is not a readable JWT. */
 function jwtClaims(token) {
@@ -62,6 +66,9 @@ export function createSessionStore({
   let accessToken = null;
   let returnTo = '/';
   let expiryTimer = null;
+  let renewTimer = null;
+  let renewing = null; // the single in-flight renewal
+  let generation = 0; // bumped when a session ends, so a late renewal result cannot revive it
   let started = false;
   const listeners = new Set();
 
@@ -72,8 +79,12 @@ export function createSessionStore({
 
   function clearSession() {
     accessToken = null;
+    generation += 1;
+    renewing = null;
     if (expiryTimer !== null) timers.clear(expiryTimer);
     expiryTimer = null;
+    if (renewTimer !== null) timers.clear(renewTimer);
+    renewTimer = null;
   }
 
   function signedOut(status, failure = null) {
@@ -81,7 +92,56 @@ export function createSessionStore({
     set({ ...initialState, status, failure });
   }
 
-  function establish({ token, subject, expiresAt }) {
+  function scheduleRenewal(expiresAtMs, delayOverride) {
+    if (renewTimer !== null) timers.clear(renewTimer);
+    renewTimer = null;
+    if (!Number.isFinite(expiresAtMs) || typeof tokenSource.renew !== 'function') return;
+    const lifetime = expiresAtMs - now();
+    const lead = Math.min(RENEW_LEAD_MS, lifetime / 2);
+    const delay = delayOverride ?? Math.min(Math.max(0, lifetime - lead), MAX_TIMER_MS);
+    renewTimer = timers.set(() => {
+      renewTimer = null;
+      void renew();
+    }, delay);
+  }
+
+  /** Silent renewal; one call at a time (callers share the in-flight promise). A failure ends the session with the 'renew' step. */
+  function renew(attempt = 1) {
+    if (renewing) return renewing;
+    if (state.status !== SessionStatus.AUTHENTICATED || typeof tokenSource.renew !== 'function') return Promise.resolve(false);
+    const mine = generation;
+    const run = (async () => {
+      try {
+        const result = await tokenSource.renew();
+        if (mine !== generation) return false; // signed out or expired while waiting
+        if (state.authIdentityId && result.subject && result.subject !== state.authIdentityId) throw new Error('The renewed session belongs to another identity.');
+        const expiresAtMs = result.expiresAt ? Date.parse(result.expiresAt) : NaN;
+        if (!Number.isFinite(expiresAtMs) || expiresAtMs <= now()) throw new Error('The renewed access token has no usable expiry.');
+        establish({ token: result.accessToken, subject: state.authIdentityId, expiresAt: result.expiresAt, renewable: result.renewable !== false });
+        return true;
+      } catch (error) {
+        if (mine !== generation) return false;
+        const expiresAtMs = state.expiresAt ? Date.parse(state.expiresAt) : NaN;
+        if (attempt < MAX_RENEW_ATTEMPTS && Number.isFinite(expiresAtMs) && expiresAtMs - expirySkewMs - now() > RENEW_RETRY_MS) {
+          renewing = null;
+          renewTimer = timers.set(() => {
+            renewTimer = null;
+            void renew(attempt + 1);
+          }, RENEW_RETRY_MS);
+          return false;
+        }
+        if (state.status === SessionStatus.AUTHENTICATED) {
+          signedOut(SessionStatus.EXPIRED, { step: 'renew', error });
+          void Promise.resolve(tokenSource.signOut()).catch(() => {}); // drop the refresh token
+        }
+        return false;
+      }
+    })();
+    renewing = run;
+    return run;
+  }
+
+  function establish({ token, subject, expiresAt, renewable = false }) {
     clearSession();
     const expiresAtMs = expiresAt ? Date.parse(expiresAt) : NaN;
     if (Number.isFinite(expiresAtMs) && expiresAtMs <= now()) {
@@ -96,6 +156,7 @@ export function createSessionStore({
         expire();
       }, delay);
     }
+    if (renewable) scheduleRenewal(expiresAtMs);
     set({
       ...initialState,
       status: SessionStatus.AUTHENTICATED,
@@ -142,7 +203,7 @@ export function createSessionStore({
         }
         returnTo = safeReturnPath(result.state?.returnTo);
         replaceUrl(returnTo);
-        establish({ token: result.accessToken, subject: result.subject, expiresAt: result.expiresAt });
+        establish({ token: result.accessToken, subject: result.subject, expiresAt: result.expiresAt, renewable: result.renewable === true });
         return;
       }
       returnTo = safeReturnPath(`${url.pathname}${url.search}`);
@@ -172,7 +233,7 @@ export function createSessionStore({
       establish({ token: trimmed, subject: claims.sub ?? null, expiresAt: jwtExpiry(trimmed) });
     },
 
-    /** Client-side only: the issuer session is not ended (post-logout URI is part of SR-01). */
+    /** Client-side: the refresh token is revoked (best effort) and dropped; the issuer session is not ended. */
     async logout() {
       signedOut(SessionStatus.LOGGED_OUT);
       try {
@@ -187,7 +248,8 @@ export function createSessionStore({
      * session token, so a late 401 from an older session cannot sign out a new one.
      */
     handleUnauthorized(_error, { accessToken: usedToken } = {}) {
-      if (state.status === SessionStatus.AUTHENTICATED && usedToken && usedToken === accessToken) expire();
+      if (state.status !== SessionStatus.AUTHENTICATED || !usedToken || usedToken !== accessToken) return;
+      expire();
     },
   };
 }
