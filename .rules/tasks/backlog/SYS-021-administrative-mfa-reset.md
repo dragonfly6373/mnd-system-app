@@ -28,3 +28,5 @@ Let a security administrator remove another person's MFA factors via `POST /syst
 
 ## Ledger
 - 2026-12-03 (build run 2): brief written from ADR-002 = B sub-question 3 (user decision 2026-12-03 (ADR-002)): admin TASK-035 moved here, the admin app drops it. Gated on the IAM cutover. Nothing started.
+
+- 2026-12-04 (run 6): decision side unblocked: user decision 2026-12-04 (D2) (the gateway routes `/api/auth/step-up/**` to IAM at the cutover; C-1 resolved, step-up proofs are minted by IAM, no client change). Still gated on the cutover itself.

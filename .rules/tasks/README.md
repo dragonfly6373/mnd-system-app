@@ -11,13 +11,13 @@ Lifecycle folders: [`backlog/`](./backlog/) (not selected), [`active/`](./active
 | 4 | Accept ADR-001 as written | ADR-001 | Accepted by autopilot default: ASSUMPTION (needs user confirmation) |
 | 5 | Phase meaning of "needs SYSTEM-REQ" (write each request only when its task is selected) | SAD §18 | Accepted by autopilot default: ASSUMPTION (needs user confirmation) |
 
-No decision is open. Not open (decided elsewhere, quoted): one base URL/one token (user decision 2026-12-03 (decision 25)); refetch on focus, no polling (user decision 2026-12-04 (follow-up 6)); `platform.workflows.read` vs `operate` (follow-up 5).
+Open: SR-02 target for operator MFA enrollment (IAM answered; IAM recommends option 3, this app builds the screen over `/api/auth/mfa/**`; user choice pending, text-only guidance until then). Otherwise no decision is open. Not open (decided elsewhere, quoted): one base URL/one token (user decision 2026-12-03 (decision 25)); refetch on focus, no polling (user decision 2026-12-04 (follow-up 6)); `platform.workflows.read` vs `operate` (follow-up 5).
 
 ## Master roadmap
 | Plan | Tasks | Status |
 | --- | --- | --- |
 | [01 Foundation and contract discovery](../plans/01-foundation-and-contract-discovery.md) | SYS-001 to SYS-005 completed 2026-12-03 (epic E1 closed; PASSED on host full gate at 7cd023f (orchestrator, 2026-12-03)); SYS-006 completed 2026-12-03 (run 3) |
-| [02 Identity and application shell](../plans/02-identity-and-application-shell.md) | SYS-007, SYS-008, SYS-009, SYS-010 | SYS-007 (stubbed scope), SYS-008, SYS-009 completed 2026-12-03 (run 3); SYS-010 completed 2026-12-04 (run 4, stubbed); epic E2 closed, host full gate green at `a84d419` (2026-12-04); live sign-in: SR-01 answered, open user items: refresh renewal and step-up gateway routing (C-1) |
+| [02 Identity and application shell](../plans/02-identity-and-application-shell.md) | SYS-007, SYS-008, SYS-009, SYS-010 | SYS-007 (stubbed scope), SYS-008, SYS-009 completed 2026-12-03 (run 3); SYS-010 completed 2026-12-04 (run 4, stubbed); epic E2 closed, host full gate green at `a84d419` (2026-12-04); live sign-in: SR-01 answered, D1 (refresh renewal, built run 6) and D2 (step-up gateway route, C-1 resolved) decided 2026-12-04 (C-1) |
 | [03 Platform operations](../plans/03-platform-operations.md) | SYS-011 to SYS-020 | SYS-011, SYS-016 and SYS-017 completed 2026-12-04 (run 5, stubbed); SYS-012 to SYS-015 and SYS-020 not planned (ADR-002 = B); others per plan |
 | [04 Security and IAM administration](../plans/04-security-and-iam-administration.md) | SYS-021 to SYS-027 | SYS-021/022 briefs written (gated on the IAM cutover); the rest later |
 | [05 Integration and readiness](../plans/05-integration-and-readiness.md) | SYS-031 to SYS-034 (SYS-035 not planned) | later |

@@ -39,8 +39,8 @@
 | MFA challenge | Issuer page `/login/mfa` inside the authorization flow (IAM ADR-004); no SPA screen | REAL (SYS-006) |
 | New-device verification | Issuer page `/login/device` inside the authorization flow; no SPA screen | REAL (SYS-006) |
 | Current identity and grants | `GET /iam/me` | REAL (store and IAM); grants empty without MFA |
-| Step-up dialog (phone code or TOTP) | `POST /auth/step-up`, `/auth/step-up/completion`, `/auth/step-up/totp` | REAL; `/api/auth/step-up*` reaches store-api before and after the cutover (SYS-006 R2-R4; open point C-1 on who mints the proof after the cutover) |
-| "Enroll MFA" explanation for a person with empty platform grants | `GET /iam/me`; enrollment is owned by IAM's own pages (`/auth/mfa` enrollment) | REAL; the link target is an IAM page (SR-02: confirm the enrollment URL for operators) |
+| Step-up dialog (phone code or TOTP) | `POST /auth/step-up`, `/auth/step-up/completion`, `/auth/step-up/totp` | REAL; `/api/auth/step-up*` reaches store-api before and after the cutover (SYS-006 R2-R4; C-1 RESOLVED by user decision 2026-12-04 (D2): the gateway routes `/api/auth/step-up/**` to mnd-iam-api at the cutover; no client change) |
+| "Enroll MFA" explanation for a person with empty platform grants | `GET /iam/me`; enrollment is owned by IAM's own pages (`/auth/mfa` enrollment) | REAL; the link target is an IAM page (SR-02 ANSWERED 2026-12-03 by IAM: no issuer page exists; enrollment is JSON routes `/auth/mfa/enrollment`, reachable same-origin as `/api/auth/mfa/**` after a gateway rule; the choice of target is OPEN with the user, IAM recommends this app builds the screen; keep text-only guidance until decided) |
 | Sign out, session expiry | client-side + issuer logout | REAL (as admin) |
 | Trusted devices list and revoke (own) | `GET /auth/devices`, `DELETE /auth/devices/{deviceId}` | REAL-IAM; optional (SYS-010) |
 
@@ -130,7 +130,7 @@ No request file has been written yet: each is written as the first step of the t
 | ID | Target | Need | Needed by | Phase |
 | --- | --- | --- | --- | --- |
 | SR-01 | IAM | Register the system web app browser client (client id, redirect URIs, post-logout URIs, scopes) and answer the token-audience question (ADR-001 D4) | SYS-007 live sign-in | 2 |
-| SR-02 | IAM | Confirm the operator MFA enrollment page URL | SYS-010 | 2 |
+| SR-02 | IAM | Confirm the operator MFA enrollment page URL | SYS-010 | 2 (answered; target choice OPEN with the user) |
 | SR-03 | Store | List and requeue dead/pending outbox events (route, permission, audit) | SYS-018 | 3 |
 | SR-04 | Store | Run step timeline (redacted) | SYS-012 extension | not planned |
 | SR-05 | IAM | Identity lookup by email/phone/id with MFA status (masked) | SYS-024 | 4 |
@@ -142,3 +142,5 @@ No request file has been written yet: each is written as the first step of the t
 | SR-11 | Store + IAM | Cross-domain audit read model | SYS-025 | 4+ |
 
 The "Phase" column is the plan number. Screens of Plans 01–02 (sign-in, home, access states, the shell) call only existing routes (`/iam/me`, `/system/dashboard/summary`, `/auth/*`); their external dependencies are SR-01 (live sign-in) and SR-02 (enrollment link), written as the first step of SYS-007 and SYS-010 rather than now. Plan 03 adds SR-03, SR-07 and SR-08; Plan 04 adds SR-05, SR-09 to SR-11.
+
+**Session renewal (user decision 2026-12-04 (D1)):** the bearer is renewed silently with a rotating refresh token kept in memory (ADR-001 D7 amendment); a failed renewal ends the session and shows the sign-in page with a message.

@@ -53,6 +53,8 @@ Options:
 ### D7. Reads, writes and refresh
 As RULES §9: TanStack Query, refetch on focus and no interval polling (user decision 2026-12-04 (follow-up 6)), server-confirmed writes with confirm dialogs, idempotency/lock rules, step-up through `withStepUp`.
 
+**Amendment (user decision 2026-12-04 (D1), 2026-12-04):** session renewal. `system-web` renews silently with a rotating refresh token (rotation and reuse detection, OAuth 2.1 condition) held IN MEMORY only; this replaces the run-3 assumption "no refresh". An HTTP-only SameSite cookie variant needs a backend-for-frontend, is NOT adopted and would need its own ADR. A reload still starts signed out (the in-memory token does not survive it). IAM confirms rotation and reuse detection for `system-web`.
+
 ### D8. Security posture of the client
 No secrets, tokens in memory, no personal data cached beyond what the backend returns for the view (the backend masks and audits), one-time values (client secrets) shown once in a dialog and never stored, CSP and security headers in the nginx site (SYS-033), `Cache-Control` respected for `private` responses.
 
