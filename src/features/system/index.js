@@ -2,3 +2,5 @@
 // (as '@features/system'). Everything else in this folder is private. See .rules/RULES.md §8.
 export { PlatformHome } from './components/PlatformHome.jsx';
 export { systemKeys, dashboardSummaryKey } from './api/dashboard-api.js';
+export { UiDefaultsPage } from './pages/UiDefaultsPage.jsx';
+export { uiDefaultsKeys } from './api/ui-defaults-api.js';

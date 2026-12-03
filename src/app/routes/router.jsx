@@ -12,6 +12,7 @@ import {
   SignInRoute,
 } from '@features/iam';
 import { OperationalLayout } from '../layouts/OperationalLayout.jsx';
+import { UiDefaultsPage } from '@features/system';
 import { HomePage } from '../pages/HomePage.jsx';
 import { NotFoundPage } from '../pages/NotFoundPage.jsx';
 import { RootErrorPage, RouteErrorPage } from '../pages/RouteErrorPage.jsx';
@@ -22,6 +23,7 @@ import { protectedRoutes } from './route-table.js';
 // (`'/workflows': lazy(() => import('@features/system').then((m) => ({ default: m.WorkflowsPage})))`).
 const pageComponents = {
   '/': HomePage,
+  '/ui-defaults': UiDefaultsPage,
   [IAM_PATHS.accessDenied]: AccessDeniedPage,
   [IAM_PATHS.enrollMfa]: EnrollMfaPage,
 };

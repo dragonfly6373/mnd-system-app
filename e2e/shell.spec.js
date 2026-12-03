@@ -11,6 +11,12 @@ const CASES = [
   { path: '/nothing-here', heading: 'Page not found', me: {}, h2: 'Page not found' },
 ];
 
+// The navigation lists the screens the grants allow: UI defaults only with its permission code.
+const navLinks = (me) => {
+  const codes = me.mfaEnabled === false ? [] : (me.platformPermissions ?? PLATFORM_PERMISSIONS);
+  return codes.includes('platform.ui.defaults.manage') ? ['Platform home', 'UI defaults'] : ['Platform home'];
+};
+
 for (const { path, heading, me, h2, redirectedTo } of CASES) {
   test(`shell: ${path} as ${me.mfaEnabled === false ? 'a person without MFA' : 'an operator'}`, async ({ page, backend, foreignRequests }, testInfo) => {
     backend.on('GET /iam/me', ok(meResponse(me)));
@@ -27,7 +33,7 @@ for (const { path, heading, me, h2, redirectedTo } of CASES) {
     const menu = page.getByRole('button', { name: 'Menu', exact: true });
     if (await menu.isVisible()) await menu.click();
     const nav = page.getByRole('navigation', { name: 'Main' });
-    await expect(nav.getByRole('link')).toHaveText(['Platform home']);
+    await expect(nav.getByRole('link')).toHaveText(navLinks(me));
 
     await noSidewaysScroll(page);
     await page.screenshot({ path: testInfo.outputPath('shell.png'), fullPage: true });

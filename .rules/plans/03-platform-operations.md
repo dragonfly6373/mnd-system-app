@@ -6,12 +6,12 @@ The platform home and the operational screens for system operators. Per ADR-002 
 ## Sequence
 | Task | Screen | Backend | Depends on | Gates |
 | --- | --- | --- | --- | --- |
-| SYS-011 | Platform home (dashboard summary) | `GET /system/dashboard/summary` | SYS-009 | none |
+| SYS-011 | Platform home (dashboard summary) | `GET /system/dashboard/summary` | SYS-009 | none. Done 2026-12-04 (run 5, stubbed) |
 | SYS-012 | Workflows list, run, resume/cancel | `/system/workflows…` | SYS-009, SYS-010 | not planned (stays in admin, ADR-002 = B) |
 | SYS-013 | Notification log and providers | `/system/notifications…` | SYS-009 | not planned (stays in admin, ADR-002 = B) |
 | SYS-014 | Search indexes | `/system/search-indexes` | SYS-009 | not planned (stays in admin, ADR-002 = B) |
 | SYS-015 | Chat moderation | `/system/chat-reports…` | SYS-009, SYS-010 | not planned (stays in admin, ADR-002 = B) |
-| SYS-016 | UI defaults (system default layouts/views) | `/system/ui/**/default` | SYS-009, SYS-010 | [SR-07] for the zone list; typed names work without it |
+| SYS-016 | UI defaults (system default layouts/views) | `/system/ui/**/default` | SYS-009, SYS-010 | [SR-07] for the zone list; typed names work without it. Done 2026-12-04 (run 5, stubbed) |
 | SYS-017 | Service health | `GET /health` | SYS-009, SYS-006 | decided in SYS-006 (page or footer chip) |
 | SYS-018 | Event outbox operations | none today | SYS-009, SYS-010 | [SR-03] |
 | SYS-019 | Cross-store publishable keys | `/stores/{storeId}/publishable-keys…` | SYS-010 | [SR-08] for a store picker; typed id works without it |

@@ -32,11 +32,7 @@ export const protectedRoutes = Object.freeze([
   op(IAM_PATHS.enrollMfa, 'Multi-factor authentication', Access.SESSION),
 
   // Planned platform operations (ADR-002 = B: workflows, notifications, search and chat reports stay in the admin app).
-  op('/ui-defaults', 'UI defaults', Access.platform('platform.ui.defaults.manage'), {
-    icon: 'tune-variant',
-    nav: 'Platform',
-    unavailable: planned('The screen is not built yet. Listing which zones and views have a default needs a backend route that does not exist.', 'SYS-016; SR-07 (store)'),
-  }),
+  op('/ui-defaults', 'UI defaults', Access.platform('platform.ui.defaults.manage'), { icon: 'tune-variant', nav: 'Platform' }),
   op('/events', 'Event outbox', Access.SESSION, {
     icon: 'tray-full',
     nav: 'Platform',

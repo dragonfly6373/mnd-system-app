@@ -61,7 +61,6 @@ describe('route table', () => {
   it('planned routes are unavailable and say what tracks them', () => {
     const tracking = Object.fromEntries(protectedRoutes.filter((r) => r.unavailable).map((r) => [r.path, r.unavailable.request]));
     expect(tracking).toEqual({
-      '/ui-defaults': 'SYS-016; SR-07 (store)',
       '/events': 'SR-03 (store); SYS-018',
       '/security/publishable-keys': 'SR-08 (store); SYS-019',
       '/security/mfa-reset': 'SYS-021/SYS-022 [CUTOVER]',
@@ -81,7 +80,7 @@ describe('navigationFor', () => {
   const paths = (sections) => sections.flatMap((s) => s.items.map((i) => i.path));
 
   it('lists the built route and leaves out unavailable and state routes', () => {
-    expect(paths(navigationFor(() => 'allowed'))).toEqual(['/']);
+    expect(paths(navigationFor(() => 'allowed'))).toEqual(['/', '/ui-defaults']);
   });
 
   it('drops denied routes, and empty sections disappear', () => {

@@ -51,7 +51,7 @@ describe('route access', () => {
   });
 
   it('while /iam/me loads, a permission route waits instead of flashing a denial', async () => {
-    renderApp({ path: '/ui-defaults' });
+    renderApp({ path: '/security/clients' });
     expect(await screen.findByRole('heading', { level: 2, name: 'Not available yet' })).toBeTruthy();
     expect(screen.queryByText("You don't have access to this page")).toBeNull();
   });
