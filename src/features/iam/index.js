@@ -18,3 +18,8 @@ export { CallbackRoute, RequireAccess, RequireSession, SignInRoute } from './com
 export { SignInPage } from './pages/SignInPage.jsx';
 export { AccessDeniedPage } from './pages/AccessDeniedPage.jsx';
 export { EnrollMfaPage } from './pages/EnrollMfaPage.jsx';
+
+// Step-up (SYS-010): guarded mutations run through useStepUp().withStepUp(run, { action, targetRef }).
+export { StepUpProvider } from './components/StepUpProvider.jsx';
+export { StepUpCancelledError, useStepUp } from './hooks/step-up-context.js';
+export { StepUpAction, STEP_UP_HEADER } from './api/step-up-api.js';

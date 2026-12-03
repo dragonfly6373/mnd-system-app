@@ -6,7 +6,7 @@ import { ENROLL_COPY } from '../utils/enroll-copy.js';
 /**
  * Shown to a person whose platform permission list is empty. Platform permissions are effective only with an enabled
  * MFA factor, and only for a session that passed the MFA step (IAM ADR-004 D4), so the explanation depends on the
- * identity. The enrollment link arrives with SYS-010 (SR-02).
+ * identity. No enrollment link yet: the target is open (SR-02, `SYSTEM-REQ-2026-12-04-operator-mfa-enrollment-target`), so the page is guidance text only.
  */
 export function EnrollMfaPage() {
   const { me, error } = useCurrentIdentity();

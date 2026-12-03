@@ -1,6 +1,6 @@
 # SYS-010: Implement step-up and MFA states
 
-- **Status:** Proposed (not started)
+- **Status:** Completed (2026-12-04, autopilot run 4) for the stubbed scope; live use waits for open point C-1 (proof owner after the cutover) and SR-02 (enrollment link)
 - **Priority:** P1
 - **Plan:** [Identity and application shell](../../plans/02-identity-and-application-shell.md)
 - **Specification:** SAD §3, §13 journeys 2 and 3, §16; `RULES.md` §9 "Step-up"; ADR-029 (backend)
@@ -27,3 +27,8 @@ Every guarded mutation can run through a reusable step-up flow, and a person wit
 
 ## Ledger
 - 2026-12-03 (setup run 1): brief written. Nothing started. IAM `StepUpAction` values today: `ACCOUNT_PHONE_CHANGE`, `STORE_SETTINGS_CHANGE`, `PAYMENT_METHOD_CHANGE`, `PLATFORM_ROLE_CHANGE`, `PAYMENT_REFUND`, `IDENTITY_LINK`; platform actions in this app use `PLATFORM_ROLE_CHANGE` with a target shape per route (SAD §1). A different action is a SYSTEM-REQ to IAM.
+- 2026-12-04 (run 4): built. `api/step-up-api.js` (R2 to R4, `StepUpAction` with the six IAM values, `STEP_UP_HEADER`), `StepUpProvider` (wired in `AppProviders`), `StepUpDialog`, `CodeField`, `step-up-context.js` (`useStepUp`, `StepUpCancelledError`), step-up wording in `auth-errors.js` (429 names the 2 per 5 minutes and 5 per day limits), shared `OneTimeSecretDialog` in `common/components/ui` (no Escape/backdrop close, confirmation checkbox, parent clears the value). Exports added to the iam index. `/enroll-mfa` already existed (SYS-008/009) with text-only guidance; SR-02 filed: `/contracts/iam-requests/SYSTEM-REQ-2026-12-04-operator-mfa-enrollment-target.md`.
+- Tests: `step-up.test.jsx` (7: unguarded call, TOTP retry with the header, phone path wrong code, 429 copy, cancel, second STEP_UP_REQUIRED not looped, other failure; query/mutation cache, Storage and DOM hold no code or proof after close) and `OneTimeSecretDialog.test.jsx`. The demo mutation is a test-only component, not shipped.
+- NOT built: own trusted-devices list (`/auth/devices`; the device view fields are unverified in the inventory, the brief marks it optional) -> backlog proposal. No axe or Playwright check for the dialog (needs a host run; `--list` unchanged).
+- ASSUMPTION (needs user confirmation): the step-up proof routes are called on `/api/auth/step-up*`, as in admin; after the cutover IAM may need to mint the proof (open point C-1, answered "OPEN, needs user decision" in `SYSTEM-REQ-2026-12-03-register-system-webapp-client.ANSWER.md` item 4). Until the gateway rule is decided, SYS-010 and SYS-021 cannot go live.
+- Gates: `npm run lint` pass; vitest `src/features/iam src/app src/common/components tests/app.smoke.test.jsx tests/architecture` 186 pass; `npm run build` pass. This task closes epic E2 (Plan 02), so `npm run check` ran once: lint, vitest 36 files / 263 tests, build, dev-adapter check all pass. Playwright: not run here (host gate).

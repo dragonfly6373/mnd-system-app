@@ -1,4 +1,5 @@
-// Wording for failures in the sign-in step. Generic copy (e.g. a 401 reading "Session expired") is wrong here.
+// Wording for failures in the sign-in and verification steps. Generic copy (e.g. a 401 reading "Session expired") is
+// wrong here: in these steps a 401 means a rejected identity or code.
 import { ErrorKind, isApiRequestError } from '@common/api/api-error.js';
 
 const GENERIC = 'Sign-in could not be completed. Try again.';
@@ -6,6 +7,18 @@ const GENERIC = 'Sign-in could not be completed. Try again.';
 const BY_STEP = {
   idp: GENERIC,
   token: 'That value is not a readable access token. Paste the whole token.',
+  'step-up': 'The verification could not be completed. Try again.',
+};
+
+// Step-up (SYS-010): wording per failure kind. A 429 uses the common rate-limit text below, which names the limits.
+const BY_STEP_KIND = {
+  'step-up': {
+    [ErrorKind.VALIDATION]: 'That code is not correct. Try again.',
+    [ErrorKind.UNAUTHORIZED]: 'That code was not accepted. Try again.',
+    [ErrorKind.CONFLICT]: 'That code has expired or was already used. Request a new one.',
+    [ErrorKind.RATE_LIMITED]:
+      'Too many verification codes were requested. Codes are limited to 2 per 5 minutes and 5 per day. Wait, then try again, or use your authenticator app.',
+  },
 };
 
 const BY_KIND = {
@@ -19,5 +32,5 @@ export function describeAuthFailure(failure) {
   if (!failure) return null;
   const { step, error } = failure;
   if (!isApiRequestError(error)) return { message: BY_STEP[step] ?? GENERIC, requestId: null };
-  return { message: BY_KIND[error.kind] ?? BY_STEP[step] ?? GENERIC, requestId: error.requestId };
+  return { message: BY_STEP_KIND[step]?.[error.kind] ?? BY_KIND[error.kind] ?? BY_STEP[step] ?? GENERIC, requestId: error.requestId };
 }
