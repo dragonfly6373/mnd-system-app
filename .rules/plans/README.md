@@ -1,3 +1,21 @@
 # Implementation Plans
 
-Plans are sequenced to resolve foundations and unknowns before feature work. Each plan lists task IDs (`SYS-NNN`), dependencies and gates. Briefs for tasks live in [`../tasks/`](../tasks/); the master roadmap and open decisions are in [`../tasks/README.md`](../tasks/README.md). Plans are written in stage 4 of the setup run.
+Plans are sequenced to resolve foundations and unknowns before feature work. Each plan lists task IDs (`SYS-NNN`), dependencies and gates. Briefs live in [`../tasks/`](../tasks/); the master roadmap and the open user decisions are in [`../tasks/README.md`](../tasks/README.md); screens and routes are in [`../specs/02-1_SAD_System_Webapp.md`](../specs/02-1_SAD_System_Webapp.md).
+
+| Order | Plan | Outcome | Briefs |
+| --- | --- | --- | --- |
+| 1 | [Foundation and contract discovery](./01-foundation-and-contract-discovery.md) | A clean, lint-enforced, tested, styled scaffold with API/query clients and a verified contract inventory | written (SYS-001 to SYS-006) |
+| 2 | [Identity and application shell](./02-identity-and-application-shell.md) | OIDC sign-in, session, permission model, route table, shell and step-up/MFA states | written (SYS-007 to SYS-010) |
+| 3 | [Platform operations](./03-platform-operations.md) | Platform home and the operational screens (which ones depends on ADR-002) | not yet |
+| 4 | [Security and IAM administration](./04-security-and-iam-administration.md) | MFA reset, client provisioning, roles/audit (host per ADR-002), identity lookup | not yet |
+| 5 | [Integration and readiness](./05-integration-and-readiness.md) | Recovery flows, live-stack verification, production image, readiness review, optional migration | not yet |
+
+## Gates (used in every plan)
+- **[ADR-002]**: depends on the open scope-split decision. Plans 01 and 02 do not.
+- **[CUTOVER]**: needs the IAM cutover (store E20-T02) and the live gateway route `/api/system/iam/**` (user decision 2026-12-03 (decision 25)). Stubbed work may proceed behind `iamRoutesLive()`.
+- **[AUD]**: needs the token-audience answer (ADR-001 D4) for live sign-in against store-api.
+- **[SR-nn]**: needs a backend request from the SAD register (§18) to be written, answered and documented.
+- **[HOST]**: a check that only the user's host can run (live dev stack, real devices, phone codes).
+
+## Rules for plan upkeep
+A plan changes only when a task result changes its assumptions; record the change and date at the bottom of the plan. Never renumber a task ID.
