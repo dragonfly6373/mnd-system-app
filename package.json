@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
+    "postbuild": "node scripts/check-dist-dev-adapter.mjs",
     "preview": "vite preview",
     "lint": "eslint .",
     "test": "vitest run",
@@ -19,8 +20,10 @@
   },
   "dependencies": {
     "@tanstack/react-query": "5.107.1",
+    "oidc-client-ts": "3.5.0",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "react-router": "7.18.5"
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",

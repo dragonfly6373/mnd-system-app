@@ -68,7 +68,9 @@ Facts to rely on (verified against backend source, 2026-12-03):
 - A guarded mutation needs a step-up proof (`X-Step-Up-Token`, ADR-029) after a `403 STEP_UP_REQUIRED`.
 
 ### Runtime and Security Facts
-* (Recorded by each task as conventions emerge; see §5 step 7. Empty at the baseline.)
+* **Sign-in (SYS-007):** the bearer is the IAM issuer's **access token** from authorization code + PKCE (`src/features/iam/api/token-sources.js`); the MFA and new-device steps are issuer pages, so the SPA has no challenge screens and no `/auth/login` exchange. The token lives in the session store closure only (`utils/session-store.js`), is never in a snapshot, storage, cookie or URL, and a reload starts signed out. No refresh: the session ends at token expiry (10 minutes at IAM today). Sign-out is client-side. The identity (`GET /iam/me`) is read with `useCurrentIdentity()` and cleared with the session (`src/app/services.js`).
+* **Dev sign-in:** a dev build without `VITE_OIDC_ISSUER`/`VITE_OIDC_CLIENT_ID` shows a paste-an-access-token form; `import.meta.env.DEV` removes it from production and `npm run build` fails (postbuild `scripts/check-dist-dev-adapter.mjs`) if it leaks. Playwright specs sign in through this form (`e2e/sign-in.spec.js`).
+* **Contract inventory:** `specs/backend-contract-inventory.md` is the verified route list; `/health` is plain text, not an envelope; the dashboard `workflows` section accepts `platform.workflows.read` or `operate`.
 
 ## 4. Continuity File Structure & Operating Protocols
 The `.rules/` topology:
