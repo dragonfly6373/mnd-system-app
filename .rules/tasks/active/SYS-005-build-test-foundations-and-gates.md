@@ -1,6 +1,6 @@
 # SYS-005: Build test foundations and the check gate
 
-- **Status:** Proposed (not started)
+- **Status:** Completed (2026-12-03, build run 2; autopilot; browser run is a host step)
 - **Priority:** P0
 - **Plan:** [Foundation and contract discovery](../../plans/01-foundation-and-contract-discovery.md)
 - **Specification:** `RULES.md` §8 "Done checklist", §9 "Tests"; SAD §17
@@ -29,3 +29,6 @@ Set up the test infrastructure with the strict-stub rule ("a call without an ans
 
 ## Ledger
 - 2026-12-03 (setup run 1): brief written. Nothing started. Resource note: Playwright browsers are large; the executor must check disk/memory before installing and prefer running only the touched specs.
+- 2026-12-03 (build run 2): built the helpers (ledger rows). Added `axe-core` 4.14.0 (admin pin, needed by the brief). `renderApp` was not copied (no app/router/providers yet): the Vitest side has `createStubBackend` + helpers instead; `renderApp` comes with SYS-008/009. The Playwright fake backend's matcher is a pure module (`e2e/support/stub-router.js`) so the strict rule is proven by a Vitest test, as the brief asks. Traces are off in `playwright.config.js` (documented there).
+- Host-only: `npx playwright install chromium` and `npm run test:e2e` were NOT run (browsers missing; scoped plan says `--list` only). `npx playwright test --list`: 2 tests (smoke at desktop and mobile). The e2e assertions (axe on the placeholder, no sideways scroll, no foreign-origin request) are therefore unverified until the host run.
+- Gates: `npm run lint` pass; new vitest files (`src/common/testing`, `tests/e2e-support`) 10/10 pass; `npm run build` pass; `npm run report:bundle`: initial JS 68.0 kB gzip (budget 200). Epic E1 (SYS-001 to SYS-005) closes with this task, so the full suite ran once through `npm run check` (lint, `npm test`, build): exit 0, see the counts in the final report.

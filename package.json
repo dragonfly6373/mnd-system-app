@@ -13,7 +13,9 @@
     "test:e2e": "playwright test",
     "design:build": "npm run design:fonts && sass --no-source-map --fatal-deprecation=import,global-builtin .rules/design/output/scss/styles.scss .rules/design/output/assets/css/styles.css",
     "design:watch": "sass --no-source-map --fatal-deprecation=import,global-builtin --watch .rules/design/output/scss/styles.scss .rules/design/output/assets/css/styles.css",
-    "design:fonts": "node -e \"require('node:fs').cpSync('src/styles/fonts', '.rules/design/output/assets/css/fonts', { recursive: true })\""
+    "design:fonts": "node -e \"require('node:fs').cpSync('src/styles/fonts', '.rules/design/output/assets/css/fonts', { recursive: true })\"",
+    "check": "npm run lint && npm test && npm run build",
+    "report:bundle": "node scripts/bundle-report.mjs"
   },
   "dependencies": {
     "@tanstack/react-query": "5.107.1",
@@ -26,6 +28,7 @@
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@vitejs/plugin-react": "5.2.0",
+    "axe-core": "4.14.0",
     "eslint": "10.15.0",
     "eslint-import-resolver-typescript": "4.4.5",
     "eslint-plugin-boundaries": "7.4.4",

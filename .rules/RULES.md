@@ -53,13 +53,13 @@ State after SYS-001 (build run 2, 2026-12-03): a governed Vite + React scaffold;
 
 | Item | State |
 | --- | --- |
-| `package.json` | name `mnd-system-webapp`; scripts `dev`, `build`, `preview`, `lint`, `test`, `test:watch`, `test:e2e`; exact pins (react 19.3.1, vite 6.4.5, vitest 5.1.0, eslint 10.15.0, Playwright 1.65.1, Testing Library). Also `eslint-plugin-boundaries` 7.4.4 and `eslint-import-resolver-typescript` 4.4.5 (SYS-002). `sass` 1.106.1 (SYS-003). `@tanstack/react-query` 5.107.1 (SYS-004). No router or OIDC dependency yet (SYS-007, SYS-009). |
+| `package.json` | name `mnd-system-webapp`; scripts `dev`, `build`, `preview`, `lint`, `test`, `test:watch`, `test:e2e`; exact pins (react 19.3.1, vite 6.4.5, vitest 5.1.0, eslint 10.15.0, Playwright 1.65.1, Testing Library). Also `eslint-plugin-boundaries` 7.4.4 and `eslint-import-resolver-typescript` 4.4.5 (SYS-002). `sass` 1.106.1 (SYS-003). `@tanstack/react-query` 5.107.1 (SYS-004), `axe-core` 4.14.0 (SYS-005). No router or OIDC dependency yet (SYS-007, SYS-009). |
 | `src/common/` | `api/` (http client, `ApiRequestError`, `ApiClientProvider`), `query/` (query client, `createQueryKeys`), `config/env.js` (`readApiConfig`, `readOidcConfig`, `iamRoutesLive`), `utils/` (`form-errors`, `date-range`, `format`), all with tests (SYS-004). |
 | `src/` | `main.jsx` and a placeholder `App.jsx`; no styles yet (SYS-003). Smoke test in `tests/app.smoke.test.jsx`. |
 | `.rules/design/` | copies of the admin's static design plans 01–03 and README (status line says "plans only"). No `output/` track yet. |
 | `.rules/input/` | the unprocessed architecture draft and its processing summary (stage 2 of the setup run). |
 | `README.md` | what the app is, the commands, pointer to `CONTEXT.md`. |
-| Tooling | `vite.config.js` (aliases from `jsconfig.json`, `/api` dev proxy to `API_PROXY_TARGET`, watcher ignores `.rules/`), `eslint.config.js` (base, boundaries, UI-framework ban; `tests/architecture/` regression test), `playwright.config.js` (port 5299, stubbed backends), `.env.example`. Copies are logged in `specs/shared-code-ledger.md`. |
+| Tooling | `vite.config.js` (aliases from `jsconfig.json`, `/api` dev proxy to `API_PROXY_TARGET`, watcher ignores `.rules/`), `eslint.config.js` (base, boundaries, UI-framework ban; `tests/architecture/` regression test), `playwright.config.js` (port 5299, stubbed backends, traces off), `scripts/bundle-report.mjs`, `.env.example`. Copies are logged in `specs/shared-code-ledger.md`. |
 
 Facts to rely on (verified against backend source, 2026-12-03):
 - Real platform routes are `/system/...` in the backends; the browser reaches them as `/api/system/...` through the gateway. The draft's `/api/v1/sys/*` root does not exist.
@@ -297,7 +297,8 @@ The shared layer lives in `src/common/` (SYS-004). Features build on it and must
 
 ### Tests
 - `npm test` runs Vitest (jsdom, Testing Library); tests are co-located `*.test.js(x)`; architecture tests in `tests/architecture/`, style tests in `tests/styles/`.
-- **Strict stubbed backends.** Unit and app tests stub `fetchImpl`; `renderApp` (`src/app/testing/render-app.jsx`) renders the real app with `ok`, `fail`, `paged`, `meResponse`. Playwright (`e2e/*.spec.js`, Chromium, desktop and phone width) answers `/api` calls with `backend.on('METHOD /path', …)`; **a call without an answer fails the test.** Keep the platform permission list in the test helpers equal to the backend `PlatformPermission` catalog (a test compares it with a fixture of the 23 IAM codes).
+- **Strict stubbed backends.** Vitest: `createStubBackend({ 'GET /path': ok(...) })` in `src/common/testing/stub-backend.js` (helpers `ok`, `fail`, `paged`, `meResponse`; an unanswered call is recorded in `stub.unexpected` and the client reports a network error); `axeViolations(container)` in `src/common/testing/a11y.js`; `PLATFORM_PERMISSIONS` (the 23 IAM codes, compared with the IAM source) in `src/common/testing/platform-permissions.js`. `renderApp` arrives with the shell (SYS-009). Playwright (`e2e/*.spec.js`, Chromium, desktop and phone width): `test` from `e2e/support/backend.js` gives `backend.on('METHOD /path', ok(...))` (an unstubbed `/api` call answers 404 and fails the test with its method and path) and a `foreignRequests` fixture (any request leaving the origin fails the test); helpers `ok`, `fail`, `paged`, `meResponse`, `noSidewaysScroll`, `axeViolations(page)`, `openNav` (placeholder). Smoke spec: `e2e/smoke.spec.js`.
+- `npm run check` = lint, then `npm test`, then `npm run build` (stops at the first failure). `npm run report:bundle` prints the gzip size against the SAD §17 budget (report only). Browsers: `npx playwright install chromium` is a user/host step.
 - Live-stack specs (`e2e/live/`, `playwright.live.config.js`) run against the backend dev stack (store ADR-055), never in `npm test`; phone codes are scarce (ADR-029); traces stay off. Follow the admin conventions when SYS-005/SYS-032 create them.
 - Every route-table entry has a test that a person without the code is denied and sees no request for it.
 

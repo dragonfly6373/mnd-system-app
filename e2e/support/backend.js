@@ -1,0 +1,109 @@
+// A fake backend inside the browser: every request to /api/* is answered here, never sent to a server.
+// Bodies follow the backend envelope `{ data, meta, errors }`, like src/common/testing/stub-backend.js (Vitest).
+// Strict: a call without an answer gets a 404 and fails the test with its method and path.
+import { createRequire } from 'node:module';
+import { test as base, expect } from '@playwright/test';
+import { PLATFORM_PERMISSIONS } from '../../src/common/testing/platform-permissions.js';
+import { createStubRouter } from './stub-router.js';
+
+export { PLATFORM_PERMISSIONS };
+
+/** GET /iam/me body. Without MFA the platform grant list is empty (RULES §3). */
+export const meResponse = ({ platformPermissions = PLATFORM_PERMISSIONS, mfaEnabled = true } = {}) => ({
+  authIdentityId: 'i1',
+  userId: 'u1',
+  email: 'staff@example.test',
+  phoneVerified: true,
+  mfaEnabled,
+  platformPermissions: mfaEnabled ? platformPermissions : [],
+  stores: [],
+});
+
+const envelope = (status, data, errors = []) => ({
+  status,
+  contentType: 'application/json',
+  body: JSON.stringify({ data, meta: null, errors }),
+});
+export const ok = (data) => envelope(200, data);
+export const fail = (status, code, message, reason) => envelope(status, null, [reason ? { code, message, reason } : { code, message }]);
+/** A list answer with the pagination `meta` the backend sends (`page` counts from 0). */
+export const paged = (rows, total = rows.length, page = 0, limit = 20) => ({
+  status: 200,
+  contentType: 'application/json',
+  body: JSON.stringify({ data: rows, meta: { total, page, limit, cursor: null }, errors: [] }),
+});
+
+/** `backend.on('GET /iam/me', response)` sets the answer for "METHOD /path" (a value or a function of the request). */
+async function installBackend(page) {
+  const router = createStubRouter();
+  // Only the API path: Vite serves source modules such as /src/common/api/*.js, which must load normally.
+  await page.route((url) => /^\/api(\/|$)/.test(url.pathname), async (route) => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname.replace(/^\/api/, '');
+    const handler = router.match(request.method(), path);
+    if (!handler) return route.fulfill(fail(404, 'NOT_FOUND', `e2e stub: no answer for ${request.method()} ${path}`));
+    return route.fulfill(typeof handler === 'function' ? await handler(request) : handler);
+  });
+  return {
+    calls: router.calls,
+    unexpected: router.unexpected,
+    on(key, response) {
+      router.set(key, response);
+      return this;
+    },
+  };
+}
+
+const axeSource = createRequire(import.meta.url).resolve('axe-core/axe.min.js');
+
+/** Every request the page makes to a host other than its own origin (CDN, font host, analytics): must stay empty. */
+function trackForeignRequests(page, baseURL) {
+  const foreign = [];
+  const origin = new URL(baseURL).origin;
+  page.on('request', (request) => {
+    const url = new URL(request.url());
+    if (!['http:', 'https:'].includes(url.protocol)) return; // data: and blob: stay in the page
+    if (url.origin !== origin) foreign.push(`${request.method()} ${request.url()}`);
+  });
+  return foreign;
+}
+
+export const test = base.extend({
+  backend: async ({ page }, use) => {
+    const backend = await installBackend(page);
+    await use(backend);
+    expect(backend.unexpected, 'API calls the e2e stub did not answer').toEqual([]);
+  },
+  foreignRequests: async ({ page, baseURL }, use) => {
+    const foreign = trackForeignRequests(page, baseURL);
+    await use(foreign);
+    expect(foreign, 'requests that left the origin').toEqual([]);
+  },
+});
+export { expect };
+
+/** Opens a main-navigation link, through the "Menu" toggle on phone width. Placeholder until the shell exists (SYS-009). */
+export async function openNav(page, name) {
+  const menu = page.getByRole('button', { name: 'Menu' });
+  if (await menu.isVisible()) await menu.click();
+  await page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name, exact: true }).click();
+}
+
+/** The page does not scroll sideways: nothing is wider than the viewport. */
+export async function noSidewaysScroll(page) {
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(overflow, 'sideways page scroll in px').toBeLessThanOrEqual(0);
+}
+
+/**
+ * Runs axe-core in the real browser (unlike jsdom, it can check colour contrast). Returns the violations,
+ * reduced to what a failure message needs.
+ */
+export async function axeViolations(page, { include } = {}) {
+  await page.addScriptTag({ path: axeSource });
+  const violations = await page.evaluate(async (context) => {
+    const result = await window.axe.run(context ?? document);
+    return result.violations;
+  }, include ? { include: [include] } : null);
+  return violations.map((v) => ({ id: v.id, impact: v.impact, targets: v.nodes.map((n) => n.target.join(' ')) }));
+}
