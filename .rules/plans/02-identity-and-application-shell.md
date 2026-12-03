@@ -21,3 +21,4 @@ An operator can sign in (against stubs now, against the live IdP when the gates 
 - Every route-table entry has a denial test; a person with an empty grant list sees the "enroll MFA" state, not blank pages.
 - The shell renders title, breadcrumbs and navigation from the route table only; unavailable routes show their tracking `SYSTEM-REQ`.
 - The step-up dialog works against a stubbed `403 STEP_UP_REQUIRED` and a stubbed proof route.
+- 2026-12-04 (run 5): epic E2 closed and verified on the host: full gate at `a84d419` (lint clean, vitest 262 passed / 1 skipped, build OK, Playwright 18/18). SR-01 answered by IAM; open user items: refresh-token renewal, gateway routing of `/api/auth/step-up/**`.

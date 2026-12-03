@@ -61,3 +61,5 @@ Every file copied from `/mnd-admin-webapp` gets one row. Fixes found here are re
 | `src/features/iam/api/step-up-api.js` | `src/features/iam/api/auth-api.js` (step-up functions only) | `5675e29` | login, MFA challenge, device verification and invite calls dropped (issuer pages here); `StepUpAction` gains `IDENTITY_LINK` | SYS-010 |
 | `src/features/iam/utils/auth-errors.js` | same | `5675e29` | not a copy of the table: this app keeps its own file and adds a per-step, per-kind table for `step-up` only; the 429 text names the limits | SYS-010 |
 | `src/common/components/ui/OneTimeSecretDialog.jsx` (+ test) | `features/feedback/components/ShareDialogs.jsx` `TokenDialog` (pattern only) | `5675e29` | new shared widget: confirmation checkbox, no dismissal without it | SYS-010 |
+
+Admin commit mapping (run 5, 2026-12-04): the admin `main` was rewritten outside the sandbox. Admin `5675e29` is now `30c5d5d` (same tree); `9aa06a1` rows keep their original id as provenance only. New rows use `30c5d5d`.
