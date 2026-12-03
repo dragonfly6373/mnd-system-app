@@ -2,7 +2,7 @@
 
 **What this is:** the planned platform operations control plane of the `com.mnd.store` platform (system operators, security administrators, IT): a React 19 + Vite SPA, JavaScript, custom SCSS with shared tokens, TanStack Query, permission-driven (`platform.*` codes, MFA), talking to the real backends through one base URL `/api`. A thin client: the backends own rules, money and identity.
 
-**State (build run 2, 2026-12-03):** decisions recorded (ADR-002 = B, shared code = copy with provenance, token audience X2). Plan 01 E1 is built (SYS-001 to SYS-005: scaffold, boundaries, SCSS foundation, API/query clients, test foundations); next is SYS-006 (read-only contract inventory), then Plan 02.
+**State (build run 3, 2026-12-03):** decisions recorded (ADR-002 = B, shared code = copy with provenance, token audience X2). Plan 01 is done (SYS-001 to SYS-006; the verified route list is `.rules/specs/backend-contract-inventory.md`). Plan 02 is built up to SYS-009 against stubs: OIDC sign-in with an in-memory access token (MFA and device steps are issuer pages), access model and route table, application shell and widgets. Next: SYS-010 (step-up and MFA states). The live sign-in waits for SR-01 (`/contracts/iam-requests/SYSTEM-REQ-2026-12-03-register-system-webapp-client.md`) and the host.
 
 ## Read in this order
 1. [`.rules/RULES.md`](.rules/RULES.md): charter, invariants, styling, backend-API and `SYSTEM-REQ` rules, architecture boundaries, conventions, done checklist, commit format. **Mandatory.**
