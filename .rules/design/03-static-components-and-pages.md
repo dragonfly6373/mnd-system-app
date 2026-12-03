@@ -39,7 +39,7 @@ Static HTML may repeat semantic shell markup between documents; this phase reuse
 
 ## Page inventory
 
-This inventory covers all 37 proposed routes in `CONTEXT.md` section 4. Route paths describe intended application screens only; they do not confirm backend support or permissions.
+This inventory covers all 37 proposed routes in the original draft (`../input/CONTEXT-DRAFT.md`, section 4; most of its routes are superseded by the SAD route map). Route paths describe intended application screens only; they do not confirm backend support or permissions.
 
 | Proposed application route | Planned static document | Main component patterns |
 | --- | --- | --- |

@@ -4,7 +4,7 @@
 
 Design the admin experience as standalone static HTML pages before implementing React features. Design plans live in `.rules/design/`; future HTML, SCSS, generated CSS, and assets live in `.rules/design/output/`. Existing architecture specifications and implementation tasks remain in `.rules/specs/` and `.rules/tasks/`.
 
-This directory currently contains plans only. HTML, SCSS, generated CSS, assets, and build scripts are future deliverables.
+Status (2026-12-03): these plans are inherited from the admin app and still describe an "admin" experience. They are **plans only**: no `output/` exists. SYS-003 decides what is reused (the admin SCSS foundation is copied, ADR-001 D6); the page inventory in plan 03 is superseded by the SAD route map and is not to be built wholesale.
 
 ## Execution order
 
@@ -62,9 +62,9 @@ Each route-level screen gets its own HTML document. Paths to future implementati
 
 ## Sources and limits
 
-The visual scope comes from [CONTEXT.md](../../CONTEXT.md), especially sections 4 and 6, and [Application Shell and UI](../specs/application-shell-and-ui.md).
+The visual scope comes from the SAD ([System Webapp SAD](../specs/02-1_SAD_System_Webapp.md)) and, for history, the original draft in [`../input/CONTEXT-DRAFT.md`](../input/CONTEXT-DRAFT.md) (sections 4 and 6). Its page inventory is a candidate list: the SAD decides which screens exist and whether this app hosts them (ADR-002).
 
-The [TASK-001 discovery](../tasks/completed/TASK-001-verify-stack-and-api-contracts.md) and [Data and API](../specs/data-and-api.md) distinguish proposals from available backend contracts. A static mockup must not be used as evidence that an endpoint, role policy, or candidate blockchain schema exists.
+The [SAD](../specs/02-1_SAD_System_Webapp.md) and the [processing summary](../input/PROCESSING-SUMMARY.md) distinguish proposals from available backend contracts. A static mockup must not be used as evidence that an endpoint, role policy or candidate schema exists.
 
 Cart is a backend domain but has no agreed admin page in the current route proposal. Do not invent cart screens; record them as a future product decision. Final brand tokens, optional interactions, and additional workflow screens also remain open.
 
