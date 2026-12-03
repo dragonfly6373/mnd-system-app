@@ -22,6 +22,15 @@ export const meResponse = ({ platformPermissions = PLATFORM_PERMISSIONS, mfaEnab
   stores: [],
 });
 
+/** GET /system/dashboard/summary body with every section; pass `sections` to override or null a section out. */
+export const dashboardSummaryResponse = (sections = {}) => ({
+  generatedAt: "2026-12-04T08:00:00Z",
+  workflows: { failed: 2, running: 5, oldestFailedAt: "2026-12-03T21:30:00Z" },
+  notifications: { failedLast24h: 0, pendingOlderThan1h: 3 },
+  search: { activeVersionStatus: "ACTIVE", lastSyncError: null, lastSyncAt: "2026-12-04T07:55:00Z" },
+  ...sections,
+});
+
 /**
  * `const stub = createStubBackend({ 'GET /system/dashboard/summary': ok({...}) })`; pass `stub.fetchImpl` to the API client.
  * A handler is a Response or a function `(request) => Response`. `stub.calls` lists "METHOD /path" (without base URL,

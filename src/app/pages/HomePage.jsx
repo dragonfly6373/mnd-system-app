@@ -1,10 +1,11 @@
 import { Alert } from '@common/components/ui/Alert.jsx';
 import { Button } from '@common/components/ui/Button.jsx';
 import { useCurrentIdentity } from '@features/iam';
+import { PlatformHome } from '@features/system';
 
-/** Placeholder home for the signed-in state; the dashboard summary replaces it (SYS-011). */
+/** The platform home (SYS-011): the identity state first, then the dashboard summary for the grants. */
 export function HomePage() {
-  const { me, isLoading, error, refetch } = useCurrentIdentity();
+  const { me, grants, isLoading, error, refetch } = useCurrentIdentity();
   return (
     <section className="stack">
       {isLoading && <p role="status">Loading your access…</p>}
@@ -15,11 +16,12 @@ export function HomePage() {
         </Alert>
       )}
       {me && (
-        <p>
+        <p className="text-small text-muted">
           Signed in. Platform permissions: {me.platformPermissions.length}.
-          {!me.mfaEnabled && ' Multi-factor authentication is not enabled for this account.'}
+          {!me.mfaEnabled && " Multi-factor authentication is not enabled for this account."}
         </p>
       )}
+      {me && <PlatformHome grants={grants} />}
     </section>
   );
 }

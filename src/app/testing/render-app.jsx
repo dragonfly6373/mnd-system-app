@@ -2,7 +2,7 @@
 import { render } from '@testing-library/react';
 import { vi } from 'vitest';
 import { createMemoryRouter } from 'react-router';
-import { createStubBackend, meResponse, ok } from '@common/testing/stub-backend.js';
+import { createStubBackend, dashboardSummaryResponse, meResponse, ok } from '@common/testing/stub-backend.js';
 import App from '../App.jsx';
 import { buildRoutes } from '../routes/router.jsx';
 import { createAppServices } from '../services.js';
@@ -35,7 +35,10 @@ export function fakeIssuer({ returnTo = '/', expiresInMs = 900_000 } = {}) {
 export function renderApp({ handlers = {}, path = '/', signedIn = true, me, expiresInMs, tokenSource: provided } = {}) {
   const entry = signedIn ? '/auth/callback?code=c&state=s' : path;
   globalThis.history.replaceState(null, '', entry);
-  const stub = createStubBackend({ ...(signedIn && !handlers['GET /iam/me'] ? { 'GET /iam/me': ok(meResponse(me)) } : {}), ...handlers });
+  const stub = createStubBackend({ ...(signedIn && !handlers['GET /iam/me'] ? { 'GET /iam/me': ok(meResponse(me)) } : {}),
+    ...(signedIn && !handlers["GET /system/dashboard/summary"] ? { "GET /system/dashboard/summary": ok(dashboardSummaryResponse()) } : {}),
+    ...handlers,
+  });
   const tokenSource = provided ?? fakeIssuer({ returnTo: path, expiresInMs });
   const services = createAppServices({ env: { VITE_API_BASE_URL: '/api' }, fetchImpl: stub.fetchImpl, tokenSource });
   const router = createMemoryRouter(buildRoutes(), { initialEntries: [entry] });

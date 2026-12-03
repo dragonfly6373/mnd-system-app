@@ -1,7 +1,7 @@
 // Stubbed sign-in at desktop and phone width (SYS-007). The e2e server is a dev build with no issuer configured, so
 // the dev-only access-token form is the sign-in path (the redirect flow needs a live issuer: host-only).
 // No page.reload() or page.goto after sign-in: the token lives in memory and a reload would sign out.
-import { axeViolations, expect, meResponse, noSidewaysScroll, ok, signInWithDevToken, signOut, test } from './support/backend.js';
+import { axeViolations, dashboardSummaryResponse, expect, meResponse, noSidewaysScroll, ok, signInWithDevToken, signOut, test } from './support/backend.js';
 
 test('sign in with the dev token, see the identity summary, sign out', async ({ page, backend, foreignRequests }, testInfo) => {
   const bearers = [];
@@ -9,6 +9,7 @@ test('sign in with the dev token, see the identity summary, sign out', async ({ 
     bearers.push(request.headers()['authorization']);
     return ok(meResponse({ platformPermissions: ['platform.search.read', 'platform.notifications.read'] }));
   });
+  backend.on('GET /system/dashboard/summary', ok(dashboardSummaryResponse({ workflows: undefined })));
   await page.goto('/');
   await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible();
   await noSidewaysScroll(page);

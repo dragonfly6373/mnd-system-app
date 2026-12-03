@@ -1,6 +1,6 @@
 // The signed-in shell and its states at desktop and phone width (SYS-008, SYS-009). Each case opens the page it wants
-// BEFORE signing in (the app returns there), then checks layout, a screenshot and axe. Strict stub: only /iam/me is called.
-import { axeViolations, expect, meResponse, noSidewaysScroll, ok, PLATFORM_PERMISSIONS, signInWithDevToken, test } from './support/backend.js';
+// BEFORE signing in (the app returns there), then checks layout, a screenshot and axe. Strict stub: /iam/me, and the dashboard summary on the home page.
+import { axeViolations, dashboardSummaryResponse, expect, meResponse, noSidewaysScroll, ok, PLATFORM_PERMISSIONS, signInWithDevToken, test } from './support/backend.js';
 
 const CASES = [
   { path: '/', heading: 'Platform home', me: {} },
@@ -14,6 +14,7 @@ const CASES = [
 for (const { path, heading, me, h2, redirectedTo } of CASES) {
   test(`shell: ${path} as ${me.mfaEnabled === false ? 'a person without MFA' : 'an operator'}`, async ({ page, backend, foreignRequests }, testInfo) => {
     backend.on('GET /iam/me', ok(meResponse(me)));
+    backend.on('GET /system/dashboard/summary', ok(dashboardSummaryResponse()));
     await page.goto(path);
     await signInWithDevToken(page);
 
@@ -31,7 +32,7 @@ for (const { path, heading, me, h2, redirectedTo } of CASES) {
     await noSidewaysScroll(page);
     await page.screenshot({ path: testInfo.outputPath('shell.png'), fullPage: true });
     expect(await axeViolations(page), `axe on ${path}`).toEqual([]);
-    expect(backend.calls).toEqual(['GET /iam/me']);
+    expect(backend.calls).toEqual(path === '/' ? ['GET /iam/me', 'GET /system/dashboard/summary'] : ['GET /iam/me']);
     expect(foreignRequests).toEqual([]);
   });
 }

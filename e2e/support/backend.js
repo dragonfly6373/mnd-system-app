@@ -19,6 +19,15 @@ export const meResponse = ({ platformPermissions = PLATFORM_PERMISSIONS, mfaEnab
   stores: [],
 });
 
+/** GET /system/dashboard/summary body with every section; override or drop a section through `sections`. */
+export const dashboardSummaryResponse = (sections = {}) => ({
+  generatedAt: "2026-12-04T08:00:00Z",
+  workflows: { failed: 2, running: 5, oldestFailedAt: "2026-12-03T21:30:00Z" },
+  notifications: { failedLast24h: 0, pendingOlderThan1h: 3 },
+  search: { activeVersionStatus: "ACTIVE", lastSyncError: null, lastSyncAt: "2026-12-04T07:55:00Z" },
+  ...sections,
+});
+
 const envelope = (status, data, errors = []) => ({
   status,
   contentType: 'application/json',

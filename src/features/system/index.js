@@ -1,0 +1,4 @@
+// Public API of the `system` feature (platform operations screens). Other features and src/app import ONLY from this file
+// (as '@features/system'). Everything else in this folder is private. See .rules/RULES.md §8.
+export { PlatformHome } from './components/PlatformHome.jsx';
+export { systemKeys, dashboardSummaryKey } from './api/dashboard-api.js';
