@@ -16,7 +16,7 @@ No decision is open. Not open (decided elsewhere, quoted): one base URL/one toke
 ## Master roadmap
 | Plan | Tasks | Status |
 | --- | --- | --- |
-| [01 Foundation and contract discovery](../plans/01-foundation-and-contract-discovery.md) | SYS-001 to SYS-005 completed 2026-12-03 (epic E1 closed); SYS-006 in `backlog/` |
+| [01 Foundation and contract discovery](../plans/01-foundation-and-contract-discovery.md) | SYS-001 to SYS-005 completed 2026-12-03 (epic E1 closed; PASSED on host full gate at 7cd023f (orchestrator, 2026-12-03)); SYS-006 in `backlog/` |
 | [02 Identity and application shell](../plans/02-identity-and-application-shell.md) | SYS-007, SYS-008, SYS-009, SYS-010 | briefs ready in `backlog/` |
 | [03 Platform operations](../plans/03-platform-operations.md) | SYS-011 to SYS-020 | SYS-011 brief after Plan 02; others per plan |
 | [04 Security and IAM administration](../plans/04-security-and-iam-administration.md) | SYS-021 to SYS-027 | SYS-021/022 briefs written (gated on the IAM cutover); the rest later |
