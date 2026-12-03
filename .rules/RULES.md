@@ -127,7 +127,7 @@ The foundation lives in `src/styles/` (created by SYS-003 by copying the admin f
 A UI change is complete only when it adds no stylesheet outside `src/styles/`, no inline visual styles, every value is a token, and `npm run build` has no Sass errors or deprecation warnings.
 
 ### UI language
-Follow the admin app's UI language convention for user-facing text (copy `src/common` text conventions when SYS-009 creates the widgets; record the language decision in SYS-009's ledger). Code, comments, docs and commit messages are English.
+Follow the admin app's convention: operator-facing text is plain English (`<html lang="en">`), kept in per-feature copy modules (`utils/*-copy.js`) rather than scattered in JSX, so a later translation is a data change. Copy states what happened, which record, and the safe next step; it never promises what the backend does not guarantee. Code, comments, docs and commit messages are English. Any other UI language is a user decision recorded in an ADR.
 
 ## 7. Backend API Documentation (Read-Only) and Requests
 `.rules/backend-api/` and `.rules/iam-api/` are symlinks into the backend repositories. Anything written through them lands in those repositories.
