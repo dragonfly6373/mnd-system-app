@@ -1,6 +1,6 @@
 # SYS-003: Copy the styling foundation and design-sync
 
-- **Status:** Proposed (not started)
+- **Status:** Completed (2026-12-03, build run 2; autopilot)
 - **Priority:** P0
 - **Plan:** [Foundation and contract discovery](../../plans/01-foundation-and-contract-discovery.md)
 - **Specification:** `RULES.md` §6; [ADR-001](../../adr/ADR-001-system-webapp-architecture.md) D1, D6; `.rules/design/` plans 01–03
@@ -30,3 +30,5 @@ Give the app the same SCSS foundation, tokens, self-hosted fonts and icons as th
 
 ## Ledger
 - 2026-12-03 (setup run 1): brief written. Nothing started. The design plans under `.rules/design/` are copies of the admin's earlier plans (status "plans only"); the admin's design README has a newer status and a plan 04 (theme), which this task may mirror by reference rather than copying.
+- 2026-12-03 (build run 2): copied the foundation, design twin, scripts and the two style tests (ledger rows). Added `sass` 1.106.1 (the admin's pin; required by the brief). Found that the admin design twin's `styles.scss` uses `@use "variable"` against a file named `variables.scss`, so its `design:build` fails; fixed here with `@use "variables"` (the sync test normalizes it). Compiled static CSS is gitignored (generated). Visual identity unchanged: ASSUMPTION (needs user confirmation).
+- Gates: `npm run build` pass (CSS 30.5 kB, fonts bundled, no Sass warnings); `npm run design:build` pass (css + fonts written); `npx vitest run tests/styles --maxWorkers=2` 10/10 pass; negative check: appending a line to the twin `layout.scss` failed the sync test (then reverted, re-passed); `npm run lint` pass; `grep 'style={{' src` empty. The "no network request leaves the origin" check is for SYS-005's e2e smoke test. Full suite: not run (scoped per testing plan).

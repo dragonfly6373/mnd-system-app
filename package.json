@@ -10,7 +10,10 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "design:build": "npm run design:fonts && sass --no-source-map --fatal-deprecation=import,global-builtin .rules/design/output/scss/styles.scss .rules/design/output/assets/css/styles.css",
+    "design:watch": "sass --no-source-map --fatal-deprecation=import,global-builtin --watch .rules/design/output/scss/styles.scss .rules/design/output/assets/css/styles.css",
+    "design:fonts": "node -e \"require('node:fs').cpSync('src/styles/fonts', '.rules/design/output/assets/css/fonts', { recursive: true })\""
   },
   "dependencies": {
     "react": "19.3.1",
@@ -28,6 +31,7 @@
     "eslint-plugin-react-hooks": "7.1.1",
     "globals": "17.14.0",
     "jsdom": "31.0.1",
+    "sass": "1.106.1",
     "vite": "6.4.5",
     "vitest": "5.1.0"
   }

@@ -53,7 +53,7 @@ State after SYS-001 (build run 2, 2026-12-03): a governed Vite + React scaffold;
 
 | Item | State |
 | --- | --- |
-| `package.json` | name `mnd-system-webapp`; scripts `dev`, `build`, `preview`, `lint`, `test`, `test:watch`, `test:e2e`; exact pins (react 19.3.1, vite 6.4.5, vitest 5.1.0, eslint 10.15.0, Playwright 1.65.1, Testing Library). Also `eslint-plugin-boundaries` 7.4.4 and `eslint-import-resolver-typescript` 4.4.5 (SYS-002). No Sass, router, query or OIDC dependency yet (SYS-003, SYS-004, SYS-007). |
+| `package.json` | name `mnd-system-webapp`; scripts `dev`, `build`, `preview`, `lint`, `test`, `test:watch`, `test:e2e`; exact pins (react 19.3.1, vite 6.4.5, vitest 5.1.0, eslint 10.15.0, Playwright 1.65.1, Testing Library). Also `eslint-plugin-boundaries` 7.4.4 and `eslint-import-resolver-typescript` 4.4.5 (SYS-002). `sass` 1.106.1 (SYS-003). No router, query or OIDC dependency yet (SYS-004, SYS-007). |
 | `src/` | `main.jsx` and a placeholder `App.jsx`; no styles yet (SYS-003). Smoke test in `tests/app.smoke.test.jsx`. |
 | `.rules/design/` | copies of the admin's static design plans 01–03 and README (status line says "plans only"). No `output/` track yet. |
 | `.rules/input/` | the unprocessed architecture draft and its processing summary (stage 2 of the setup run). |
@@ -101,7 +101,7 @@ An empty `active/` folder is not permission to invent requirements. If nothing i
 These rules are mandatory for every developer and agent. They are the admin app's rules (same shared token model, copied by decision, ADR-001) with the same enforcement.
 
 ### Default stylesheet files
-The foundation lives in `src/styles/` (created by SYS-003 by copying the admin foundation and re-theming per `.rules/design/`).
+The foundation lives in `src/styles/` (SYS-003: copied from the admin foundation, tokens unchanged).
 
 | File | Owns |
 | --- | --- |
@@ -111,7 +111,7 @@ The foundation lives in `src/styles/` (created by SYS-003 by copying the admin f
 | `src/styles/fonts.scss` | `@font-face` for the self-hosted Inter and Material Design Icons fonts. Binaries and licences in `src/styles/fonts/`. |
 | `src/styles/icons.scss` | The `.mdi` base and one class per name in `$used`, from the vendored `src/styles/vendor/mdi-icons.scss`. Unknown names fail the build. |
 
-`style.scss` is imported exactly once, in `src/main.jsx`. No component or page imports a stylesheet of its own. The starter `src/style.css` is deleted by SYS-001/SYS-003.
+`style.scss` is imported exactly once, in `src/main.jsx`. No component or page imports a stylesheet of its own. The starter `src/style.css` was deleted in SYS-001.
 
 ### Rules
 1. **Use existing classes first.**

@@ -4,7 +4,7 @@
 
 Design the admin experience as standalone static HTML pages before implementing React features. Design plans live in `.rules/design/`; future HTML, SCSS, generated CSS, and assets live in `.rules/design/output/`. Existing architecture specifications and implementation tasks remain in `.rules/specs/` and `.rules/tasks/`.
 
-Status (2026-12-03): these plans are inherited from the admin app and still describe an "admin" experience. They are **plans only**: no `output/` exists. SYS-003 decides what is reused (the admin SCSS foundation is copied, ADR-001 D6); the page inventory in plan 03 is superseded by the SAD route map and is not to be built wholesale.
+Status (2026-12-03, SYS-003): `output/scss/` is the SCSS twin of `src/styles/` (copied from the admin app, ADR-001 D6; token values unchanged). `npm run design:build` compiles it to `output/assets/css/` (gitignored). Plans 01-03 are inherited from the admin app and describe an "admin" experience; no static HTML pages are built here.
 
 ## Execution order
 
