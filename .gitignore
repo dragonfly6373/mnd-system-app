@@ -1,4 +1,9 @@
 node_modules/
 dist/
 *.local
+# Playwright (npm run test:e2e)
+test-results/
+playwright-report/
+blob-report/
+# Machine-local env and API keys (RULES.md §4)
 .rules/local.env

@@ -1,6 +1,6 @@
 # SYS-001: Fix the project scaffold and tooling
 
-- **Status:** Active (build run 2, 2026-12-03; autopilot approved)
+- **Status:** Completed (2026-12-03, build run 2; autopilot)
 - **Priority:** P0
 - **Plan:** [Foundation and contract discovery](../../plans/01-foundation-and-contract-discovery.md)
 - **Specification:** [ADR-001](../../adr/ADR-001-system-webapp-architecture.md) D1; `RULES.md` §3, §8
@@ -32,3 +32,7 @@ Turn the copied starter into a correctly named, runnable project with the script
 
 ## Ledger
 - 2026-12-03 (setup run 1): brief written. Nothing started. Baseline: `package.json` name `mnd-admin-webapp`, scripts `dev/build/preview` only, deps `react`, `react-dom`, `vite`.
+- 2026-12-03 (build run 2): user decision 2026-12-03 (first task) selected SYS-001; autopilot approved. Built the scaffold; copies in the ledger. Admin git metadata is unreadable here, so ledger commits read "unknown".
+- Decision: Playwright is installed with a config skeleton and no specs (`playwright test --list` reports "No tests found" until SYS-005). Sass, router, query and OIDC deps are left to the tasks that need them.
+- Issue: a fresh `npm install` crashed npm 10.9.9 (arborist "edgesOut" on the peer set); seeding the lockfile with the admin's lock and letting npm prune it worked. `npm audit`: 1 critical (cross-spawn 7.0.x, Windows-only, transitive dev); left unfixed, to confirm with the user.
+- Gates: `npm run lint` pass; `npx vitest run --maxWorkers=2` (smoke test) 1/1 pass; `npm run build` pass (dist 224 kB JS); `npx playwright test --list`: no specs yet. Grep for admin/storefront/tailwind in src, index.html, package.json: clean. Full suite: not run (scoped per testing plan).
