@@ -75,6 +75,13 @@
   background: var(--color-surface);
 }
 
+/* The account menu always sits at the end of the header, with or without the environment badge. Its panel is anchored
+   to the button's end edge and opens towards the start, so a button at the start edge (phone width, no badge) would
+   push the panel off-screen (SYS-009 run 3 failure). */
+.app-header > .disclosure {
+  margin-inline-start: auto;
+}
+
 .page-content {
   inline-size: 100%;
   max-inline-size: var(--content-width);

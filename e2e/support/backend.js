@@ -129,5 +129,13 @@ export async function signInWithDevToken(page) {
 /** Opens the account menu and signs out. */
 export async function signOut(page) {
   await page.getByRole('button', { name: 'Account', exact: true }).click();
-  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+  const signOutButton = page.getByRole('button', { name: 'Sign out', exact: true });
+  // The panel must be fully on screen at every width (phone: the run 3 popover opened off-screen to the left).
+  const box = await signOutButton.boundingBox();
+  const viewport = page.viewportSize();
+  expect(box, 'Sign out button has a box').not.toBeNull();
+  expect(box.x, 'Sign out inside the viewport (start)').toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width, 'Sign out inside the viewport (end)').toBeLessThanOrEqual(viewport.width);
+  await noSidewaysScroll(page);
+  await signOutButton.click();
 }
