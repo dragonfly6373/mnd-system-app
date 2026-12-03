@@ -35,3 +35,11 @@ describe('readOidcConfig', () => {
     });
   });
 });
+
+describe('readEnvironmentLabel', () => {
+  it('trims the label and is empty when unset', async () => {
+    const { readEnvironmentLabel } = await import('./env.js');
+    expect(readEnvironmentLabel({ VITE_ENVIRONMENT_LABEL: ' Staging ' })).toBe('Staging');
+    expect(readEnvironmentLabel({})).toBe('');
+  });
+});

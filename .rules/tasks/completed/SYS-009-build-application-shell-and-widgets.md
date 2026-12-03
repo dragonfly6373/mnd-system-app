@@ -1,6 +1,6 @@
 # SYS-009: Build the application shell and widget baseline
 
-- **Status:** Proposed (not started)
+- **Status:** Completed (2026-12-03)
 - **Priority:** P0
 - **Plan:** [Identity and application shell](../../plans/02-identity-and-application-shell.md)
 - **Specification:** `RULES.md` §6, §8 "Pages in the shell"/"Tooling"; SAD §2, §17; design plans 02–03
@@ -29,3 +29,9 @@ A usable shell and the baseline widgets for the first domain screens, built on t
 
 ## Ledger
 - 2026-12-03 (setup run 1): brief written. Nothing started. UI text language: English (RULES §6).
+- 2026-12-03 (build run 3, autopilot: activated and completed): built the shell (`src/app/layouts/OperationalLayout.jsx`: skip link, brand, phone "Menu" toggle, navigation from the route table, environment badge, account menu, page header with breadcrumbs / `document.title` / focus move, footer `StatusSlot`), error boundaries (`AppProviders`, `RouteErrorPage`), toasts, and the widget baseline with their tests (ledger rows). `/access-denied` and `/enroll-mfa` pages came with SYS-008. The Home page is a placeholder until SYS-011.
+- Scope cuts, recorded: the `/__ui` dev gallery was NOT copied (it needs widgets no planned screen uses: Combobox, FileDrop, TreeView, Drawer, Switch, MediaGrid, etc.); each copied widget keeps its own `axeViolations()` test. Backlog candidate: a small gallery over the copied widgets. `Drawer` does not exist in the admin app. `useSavedView` / `useSavedFilterKeys` not copied (no saved views here).
+- Footer status chip: only the slot exists (`src/app/layouts/StatusSlot.jsx`); `/health` is plain text, so SYS-017 needs a raw text read in the client or a dedicated reader (SYS-006).
+- ASSUMPTION (needs user confirmation): new optional env `VITE_ENVIRONMENT_LABEL` (public, default empty) for the header badge (brief: "top bar with environment label"). `src/common/config/env.js`, `.env.example`.
+- Gates: `npm run lint` pass; vitest `src tests` (34 files, 255 tests, the whole vitest suite in practice because the run touched shared `common/` widgets; recorded as such) pass; `npm run build` pass (postbuild check pass); `npm run report:bundle`: initial JS 138.8 kB gzip (budget 200); Playwright `--list`: 18 tests in 3 files (smoke, sign-in, shell x6 routes, desktop and mobile); not run (host gate). The shell spec checks h1 per route, nav links, `noSidewaysScroll`, screenshot, axe and that only `GET /iam/me` is called; it never reloads or navigates after sign-in.
+- Keyboard evidence: Vitest covers the skip link target, the menu toggle (aria-expanded, Escape returns focus to the toggle) and the dialog focus trap in `overlays.test.jsx` (copied); the Playwright check of the same is left to the host run.

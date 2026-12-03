@@ -107,3 +107,27 @@ export async function axeViolations(page, { include } = {}) {
   }, include ? { include: [include] } : null);
   return violations.map((v) => ({ id: v.id, impact: v.impact, targets: v.nodes.map((n) => n.target.join(' ')) }));
 }
+
+const b64url = (value) => Buffer.from(JSON.stringify(value)).toString('base64url');
+
+/** An unsigned JWT-shaped access token for the dev sign-in form (the stubbed backend does not verify it). */
+export const devAccessToken = ({ sub = 'i1', ttlSeconds = 600 } = {}) =>
+  `${b64url({ alg: 'none' })}.${b64url({ sub, exp: Math.floor(Date.now() / 1000) + ttlSeconds })}.sig`;
+
+/**
+ * Signs in through the dev-only access-token form (the e2e server is a dev build without an issuer). Open the page
+ * you want to land on BEFORE calling this: the app returns there after sign-in. Never `page.goto` or `reload` after it
+ * (the token lives in memory and a reload signs out).
+ */
+export async function signInWithDevToken(page) {
+  const token = devAccessToken();
+  await page.getByLabel('Access token').fill(token);
+  await page.getByRole('button', { name: 'Sign in with token' }).click();
+  return token;
+}
+
+/** Opens the account menu and signs out. */
+export async function signOut(page) {
+  await page.getByRole('button', { name: 'Account', exact: true }).click();
+  await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+}

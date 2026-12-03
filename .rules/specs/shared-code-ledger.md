@@ -47,3 +47,12 @@ Every file copied from `/mnd-admin-webapp` gets one row. Fixes found here are re
 | `src/app/routes/breadcrumbs.js` | same | `9aa06a1` | none | SYS-008 |
 | `src/app/pages/UnavailablePage.jsx` | same | `9aa06a1` | none | SYS-008 |
 | `src/common/components/feedback/{EmptyState,LoadingState}.jsx` | same | `9aa06a1` | none (the other feedback components come with SYS-009) | SYS-008 |
+| `src/common/components/ui/{Badge,Card,ConfirmDialog,Dialog,FormActions,FormErrorSummary,KeyValueList,MenuButton,MetricCard,Tabs,Tooltip,DataTable,Pagination,FilterBar,SearchInput,UnsavedChangesPrompt,Progress,Popover,Timeline,DateRangeField}.jsx` and tests `{actions,display,filters,forms,menus,overlays,table,Tabs}.test.jsx` | same paths | `9aa06a1` | none. NOT copied (no planned screen): `Combobox`, `ChipList`, `FileDrop`, `TreeView`, `FormattedText`, `SavedViewControls`, `pickers.test.jsx`, `index.js` barrel, the `/__ui` gallery (it needs the uncopied widgets) | SYS-009 |
+| `src/common/components/feedback/{ErrorBoundary,ErrorState}.jsx`, `feedback.test.jsx` | same | `9aa06a1` | none | SYS-009 |
+| `src/common/components/notifications/NotificationProvider.jsx` (+ test) | same | `9aa06a1` | none | SYS-009 |
+| `src/common/components/layout/PageChrome.jsx` | same | `9aa06a1` | none | SYS-009 |
+| `src/common/hooks/{useUrlFilters,useUnsavedChanges}.js` | same | `9aa06a1` | none | SYS-009 |
+| `src/app/layouts/OperationalLayout.jsx` | same | `9aa06a1` | store picker, store kind and the settings layout removed; brand `MND System`; environment badge (`VITE_ENVIRONMENT_LABEL`); footer with `StatusSlot` | SYS-009 |
+| `src/app/pages/RouteErrorPage.jsx` | same | `9aa06a1` | `NotFoundPage` split into its own file with this app's wording | SYS-009 |
+| `src/features/iam/components/AccountMenu.jsx` | same | `9aa06a1` | no phone-verification notice (token flow); shows the e-mail from `/iam/me` | SYS-009 |
+| `src/app/AppProviders.jsx` | `src/app/providers/AppProviders.jsx` | `9aa06a1` | rewritten: `services` come from `createAppServices` (own file); no store provider, device tokens or step-up provider yet | SYS-009 |

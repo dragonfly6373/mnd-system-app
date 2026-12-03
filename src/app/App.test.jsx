@@ -75,6 +75,7 @@ describe('sign-in (stubbed backend and issuer)', () => {
 
   it('sign out clears the cache and shows the signed-out notice at sign-in', async () => {
     const { services, router } = renderApp({});
+    fireEvent.click(await screen.findByRole('button', { name: 'Account' }));
     fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
     expect(await screen.findByText(/You signed out of this app/)).toBeTruthy();
     expect(router.state.location.pathname).toBe('/login');

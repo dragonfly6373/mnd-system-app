@@ -39,3 +39,11 @@ export function readOidcConfig(env = import.meta.env, origin = globalThis.locati
 export function iamRoutesLive(env = import.meta.env) {
   return String(env.VITE_IAM_ROUTES_LIVE ?? '').trim().toLowerCase() === 'true';
 }
+
+/**
+ * Environment label for the shell header (for example "Staging"); empty hides it. A public value, never a secret.
+ * @param {Record<string, string|undefined>} [env]
+ */
+export function readEnvironmentLabel(env = import.meta.env) {
+  return (env.VITE_ENVIRONMENT_LABEL ?? '').trim();
+}

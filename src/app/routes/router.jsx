@@ -11,9 +11,10 @@ import {
   SignInPage,
   SignInRoute,
 } from '@features/iam';
-import { OperationalLayout } from '../layouts/ShellStandIn.jsx';
+import { OperationalLayout } from '../layouts/OperationalLayout.jsx';
 import { HomePage } from '../pages/HomePage.jsx';
 import { NotFoundPage } from '../pages/NotFoundPage.jsx';
+import { RootErrorPage, RouteErrorPage } from '../pages/RouteErrorPage.jsx';
 import { UnavailablePage } from '../pages/UnavailablePage.jsx';
 import { protectedRoutes } from './route-table.js';
 
@@ -45,6 +46,7 @@ export function buildRoutes() {
   return [
     {
       element: <Outlet />,
+      errorElement: <RootErrorPage />,
       children: [
         { path: IAM_PATHS.signIn.slice(1), element: <SignInRoute><SignInPage /></SignInRoute> },
         { path: IAM_PATHS.callback.slice(1), element: <CallbackRoute /> },
@@ -54,8 +56,14 @@ export function buildRoutes() {
             {
               element: <OperationalLayout />,
               children: [
-                ...protectedRoutes.map(toChild),
-                { path: '*', element: <NotFoundPage />, handle: { title: 'Page not found' } },
+                {
+                  // Pathless boundary: a failing page renders its error inside the shell, so navigation stays usable.
+                  errorElement: <RouteErrorPage />,
+                  children: [
+                    ...protectedRoutes.map(toChild),
+                    { path: '*', element: <NotFoundPage />, handle: { title: 'Page not found' } },
+                  ],
+                },
               ],
             },
           ],
