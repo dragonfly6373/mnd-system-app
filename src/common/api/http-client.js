@@ -56,7 +56,7 @@ export function createHttpClient({
    * @returns {Promise<{ data: any, meta: { total: number, page: number, limit: number, cursor?: string } | null }>}
    * @throws {ApiRequestError} for every non-2xx response and network failure; rethrows aborts unchanged.
    */
-  async function request(method, path, { query, body, headers, signal, binary = false } = {}) {
+  async function request(method, path, { query, body, headers, signal, binary = false, text = false } = {}) {
     // Programming errors (bad path, secret credential) throw before the network `try`, so they are never
     // mislabelled as network failures (which the query layer would retry).
     const url = buildUrl(baseUrl, path, query);
@@ -66,12 +66,13 @@ export function createHttpClient({
     }
     // An explicit Authorization header (e.g. a short-lived MFA/device challenge token) wins over the session token.
     const explicitAuth = requestHeaders.get('Authorization');
-    const token = explicitAuth ? explicitAuth.replace(/^Bearer\s+/i, '') : await getAccessToken();
+    // `text` reads are for the public plain-text routes (GET /health): no credential is attached to them.
+    const token = text ? null : explicitAuth ? explicitAuth.replace(/^Bearer\s+/i, '') : await getAccessToken();
     if (token) {
       if (SECRET_BEARER.test(token)) throw new Error('Refusing to send a secret API key (sk_) from the browser');
       requestHeaders.set('Authorization', `Bearer ${token}`);
     }
-    requestHeaders.set('Accept', binary ? '*/*' : 'application/json');
+    requestHeaders.set('Accept', text ? 'text/plain' : binary ? '*/*' : 'application/json');
     requestHeaders.set('X-Request-Id', createRequestId());
 
     const init = { method, headers: requestHeaders, signal };
@@ -98,6 +99,11 @@ export function createHttpClient({
     // A file download (binary option): a 2xx body is the file itself; a failure still carries the JSON envelope.
     if (binary && response.ok) {
       return { data: await response.blob(), meta: null, headers: response.headers };
+    }
+    // A plain-text answer (GET /health): the body is the data, there is no envelope.
+    if (text) {
+      if (!response.ok) throw new ApiRequestError({ kind: kindForStatus(response.status), status: response.status, requestId });
+      return { data: (await response.text()).trim(), meta: null };
     }
     const envelope = await readEnvelope(response);
 

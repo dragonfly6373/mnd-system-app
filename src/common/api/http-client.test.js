@@ -231,6 +231,24 @@ describe('binary downloads', () => {
   });
 });
 
+describe('plain-text reads', () => {
+  it('returns the trimmed body without an envelope, asks for text, and never sends the bearer token', async () => {
+    const ok = setup({ response: new Response('ok\n', { status: 200, headers: { 'Content-Type': 'text/plain' } }), token: 't' });
+    expect((await ok.client.get('/health', { text: true })).data).toBe('ok');
+    expect(ok.lastCall().headers.get('Accept')).toBe('text/plain');
+    expect(ok.lastCall().headers.get('Authorization')).toBeNull();
+  });
+
+  it('maps a failing status to its kind (503 is server) and a lost connection to network, without calling the 401 or 403 handlers', async () => {
+    const onUnauthorized = vi.fn();
+    const down = setup({ response: new Response('unhealthy', { status: 503 }), onUnauthorized });
+    await expect(down.client.get('/health', { text: true })).rejects.toMatchObject({ kind: ErrorKind.SERVER, status: 503 });
+    const lost = setup({ response: () => { throw new TypeError('Failed to fetch'); } });
+    await expect(lost.client.get('/health', { text: true })).rejects.toMatchObject({ kind: ErrorKind.NETWORK });
+    expect(onUnauthorized).not.toHaveBeenCalled();
+  });
+});
+
 describe('multipart uploads', () => {
   it('sends a FormData body as is, without a JSON content type, and keeps the bearer token', async () => {
     const created = setup({ response: envelope(201, { data: { id: 'p1' }, meta: null }), token: 't' });

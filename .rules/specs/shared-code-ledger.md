@@ -63,3 +63,4 @@ Every file copied from `/mnd-admin-webapp` gets one row. Fixes found here are re
 | `src/common/components/ui/OneTimeSecretDialog.jsx` (+ test) | `features/feedback/components/ShareDialogs.jsx` `TokenDialog` (pattern only) | `5675e29` | new shared widget: confirmation checkbox, no dismissal without it | SYS-010 |
 
 Admin commit mapping (run 5, 2026-12-04): the admin `main` was rewritten outside the sandbox. Admin `5675e29` is now `30c5d5d` (same tree); `9aa06a1` rows keep their original id as provenance only. New rows use `30c5d5d`.
+| `src/common/api/http-client.js` (+ test) | `src/common/api/http-client.js` | `30c5d5d` (SYS-004 row above keeps `9aa06a1`) | ADDED, not in admin: option `text: true` on a request reads a plain-text body (no envelope) and sends no bearer token; used for the public `GET /health` (SYS-017). Admin has no such option; report to the user if admin needs it | SYS-017 |

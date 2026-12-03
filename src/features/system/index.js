@@ -4,3 +4,5 @@ export { PlatformHome } from './components/PlatformHome.jsx';
 export { systemKeys, dashboardSummaryKey } from './api/dashboard-api.js';
 export { UiDefaultsPage } from './pages/UiDefaultsPage.jsx';
 export { uiDefaultsKeys } from './api/ui-defaults-api.js';
+export { ServiceStatusChip } from './components/ServiceStatusChip.jsx';
+export { healthKey } from './api/health-api.js';

@@ -1,4 +1,11 @@
-/** Footer slot for the service status chip (SYS-017 fills it; /health is plain-text liveness, SYS-006). */
+import { ServiceStatusChip } from '@features/system';
+
+/** Footer: the product line and the service status chip (SYS-017; liveness only, see the chip). */
 export function StatusSlot() {
-  return <span>{'MND System platform operations'}</span>;
+  return (
+    <>
+      <span>MND System platform operations</span>
+      <ServiceStatusChip />
+    </>
+  );
 }

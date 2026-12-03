@@ -42,9 +42,15 @@ export const paged = (rows, total = rows.length, page = 0, limit = 20) => ({
   body: JSON.stringify({ data: rows, meta: { total, page, limit, cursor: null }, errors: [] }),
 });
 
+/** A plain-text answer (GET /health has no envelope). */
+export const text = (body, status = 200) => ({ status, contentType: 'text/plain', body });
+
 /** `backend.on('GET /iam/me', response)` sets the answer for "METHOD /path" (a value or a function of the request). */
 async function installBackend(page) {
   const router = createStubRouter();
+  // The footer chip reads GET /health on every signed-in page: it answers `ok` unless a spec overrides it, and `calls`
+  // leaves it out so a spec lists the calls of the screen it tests (`allCalls` has everything).
+  router.set('GET /health', text('ok'));
   // Only the API path: Vite serves source modules such as /src/common/api/*.js, which must load normally.
   await page.route((url) => /^\/api(\/|$)/.test(url.pathname), async (route) => {
     const request = route.request();
@@ -54,7 +60,10 @@ async function installBackend(page) {
     return route.fulfill(typeof handler === 'function' ? await handler(request) : handler);
   });
   return {
-    calls: router.calls,
+    get calls() {
+      return router.calls.filter((call) => call !== 'GET /health');
+    },
+    allCalls: router.calls,
     unexpected: router.unexpected,
     on(key, response) {
       router.set(key, response);

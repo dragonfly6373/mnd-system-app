@@ -2,7 +2,7 @@
 import { render } from '@testing-library/react';
 import { vi } from 'vitest';
 import { createMemoryRouter } from 'react-router';
-import { createStubBackend, dashboardSummaryResponse, meResponse, ok } from '@common/testing/stub-backend.js';
+import { createStubBackend, dashboardSummaryResponse, meResponse, ok, text } from '@common/testing/stub-backend.js';
 import App from '../App.jsx';
 import { buildRoutes } from '../routes/router.jsx';
 import { createAppServices } from '../services.js';
@@ -37,11 +37,14 @@ export function renderApp({ handlers = {}, path = '/', signedIn = true, me, expi
   globalThis.history.replaceState(null, '', entry);
   const stub = createStubBackend({ ...(signedIn && !handlers['GET /iam/me'] ? { 'GET /iam/me': ok(meResponse(me)) } : {}),
     ...(signedIn && !handlers["GET /system/dashboard/summary"] ? { "GET /system/dashboard/summary": ok(dashboardSummaryResponse()) } : {}),
+    // The footer chip reads GET /health on every signed-in page; `stub.calls` below leaves it out (see `allCalls`).
+    ...(signedIn && !handlers["GET /health"] ? { "GET /health": text("ok") } : {}),
     ...handlers,
   });
   const tokenSource = provided ?? fakeIssuer({ returnTo: path, expiresInMs });
   const services = createAppServices({ env: { VITE_API_BASE_URL: '/api' }, fetchImpl: stub.fetchImpl, tokenSource });
   const router = createMemoryRouter(buildRoutes(), { initialEntries: [entry] });
   const view = render(<App services={services} router={router} />);
-  return { stub, services, tokenSource, router, ...view };
+  const visible = Object.create(stub, { calls: { get: () => stub.calls.filter((call) => call !== "GET /health") }, allCalls: { get: () => stub.calls } });
+  return { stub: visible, services, tokenSource, router, ...view };
 }

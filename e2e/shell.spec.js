@@ -28,6 +28,7 @@ for (const { path, heading, me, h2, redirectedTo } of CASES) {
     if (h2) await expect(page.getByRole('heading', { level: 2, name: h2 })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Skip to main content' })).toBeAttached();
     await expect(page.getByRole('button', { name: 'Account', exact: true })).toBeVisible();
+    await expect(page.getByRole('contentinfo', { name: 'Application status' }).getByText('Service reachable')).toBeVisible();
 
     // The main navigation lists only the routes the grants allow; on a phone it opens through "Menu".
     const menu = page.getByRole('button', { name: 'Menu', exact: true });

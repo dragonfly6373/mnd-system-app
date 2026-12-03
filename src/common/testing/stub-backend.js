@@ -22,6 +22,9 @@ export const meResponse = ({ platformPermissions = PLATFORM_PERMISSIONS, mfaEnab
   stores: [],
 });
 
+/** A plain-text answer (GET /health has no envelope). */
+export const text = (body, status = 200) => new Response(body, { status, headers: { 'Content-Type': 'text/plain' } });
+
 /** GET /system/dashboard/summary body with every section; pass `sections` to override or null a section out. */
 export const dashboardSummaryResponse = (sections = {}) => ({
   generatedAt: "2026-12-04T08:00:00Z",
