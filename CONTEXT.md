@@ -2,18 +2,18 @@
 
 **What this is:** the planned platform operations control plane of the `com.mnd.store` platform (system operators, security administrators, IT): a React 19 + Vite SPA, JavaScript, custom SCSS with shared tokens, TanStack Query, permission-driven (`platform.*` codes, MFA), talking to the real backends through one base URL `/api`. A thin client: the backends own rules, money and identity.
 
-**State (setup run 1, 2026-12-03):** governance, specs, plans and task briefs only. The code is still the copied starter scaffold (`package.json` is still named `mnd-admin-webapp`). No task is active; the user chooses the first one.
+**State (build run 2, 2026-12-03):** decisions recorded (ADR-002 = B, shared code = copy with provenance, token audience X2); SYS-001 onward is being built under autopilot (see `.rules/tasks/`).
 
 ## Read in this order
 1. [`.rules/RULES.md`](.rules/RULES.md): charter, invariants, styling, backend-API and `SYSTEM-REQ` rules, architecture boundaries, conventions, done checklist, commit format. **Mandatory.**
 2. [`.rules/tasks/README.md`](.rules/tasks/README.md): master roadmap, open user decisions, task brief format.
 3. [`.rules/plans/`](.rules/plans/README.md): phased plans (task IDs, dependencies, gates).
 4. [`.rules/specs/02-1_SAD_System_Webapp.md`](.rules/specs/02-1_SAD_System_Webapp.md): screens and journeys mapped to real backend routes.
-5. [`.rules/adr/`](.rules/adr/README.md): ADR-001 (architecture), ADR-002 (scope split with the admin app, **OPEN**).
+5. [`.rules/adr/`](.rules/adr/README.md): ADR-001 (architecture), ADR-002 (scope split with the admin app, Accepted = B).
 6. [`.rules/input/PROCESSING-SUMMARY.md`](.rules/input/PROCESSING-SUMMARY.md): what became of the original architecture draft ([kept verbatim](.rules/input/CONTEXT-DRAFT.md)).
 
 ## Facts to keep in mind
 - Real routes are `/system/...` (browser: `/api/system/...`), never `/api/v1/sys/*`. After the IAM cutover `/api/system/iam/**` reaches mnd-iam-api through the gateway (user decision 2026-12-03 (decision 25)).
 - Backend docs: `.rules/backend-api/` (store-api) and `.rules/iam-api/` (IAM), read-only; source in `/mnd-store-api/src` and `/mnd-iam-api/src`. The sibling `/mnd-admin-webapp` is the read-only reference for conventions. Requests to the backends are `SYSTEM-REQ-*` files in `/contracts/backend-requests/` or `/contracts/iam-requests/`.
-- Some platform screens already exist in `mnd-admin-webapp`. Do not build, move or duplicate any of them until ADR-002 is answered.
+- Some platform screens already exist in `mnd-admin-webapp` and stay there (ADR-002 = B, user decision 2026-12-03 (ADR-002)): this app builds only NEW platform operations, plus admin's TASK-035/036 (here SYS-021/SYS-022, gated on the IAM cutover). Never build or duplicate an `ADMIN`-host screen.
 - Never push. One task at a time. Update RULES.md when a task adds a convention.

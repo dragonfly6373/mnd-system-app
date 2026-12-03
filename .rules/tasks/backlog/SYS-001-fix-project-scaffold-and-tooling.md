@@ -1,6 +1,6 @@
 # SYS-001: Fix the project scaffold and tooling
 
-- **Status:** Proposed (not started; no code written)
+- **Status:** Active (build run 2, 2026-12-03; autopilot approved)
 - **Priority:** P0
 - **Plan:** [Foundation and contract discovery](../../plans/01-foundation-and-contract-discovery.md)
 - **Specification:** [ADR-001](../../adr/ADR-001-system-webapp-architecture.md) D1; `RULES.md` §3, §8

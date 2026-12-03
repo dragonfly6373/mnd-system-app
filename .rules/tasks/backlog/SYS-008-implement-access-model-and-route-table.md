@@ -29,4 +29,4 @@ One route table is the single source of routes, permission rules, availability a
 3. Run the done checklist; update RULES §8 "Routes" if the shape differs.
 
 ## Ledger
-- 2026-12-03 (setup run 1): brief written. Nothing started. Under ADR-002 option B the `ADMIN`-host routes stay declared as `unavailable`/absent: the table must not wire them until ADR-002 is answered; the task decides the representation (omit versus declare) and records it.
+- 2026-12-03 (setup run 1): brief written. Nothing started. Under ADR-002 option B the `ADMIN`-host routes stay declared as `unavailable`/absent: the table must not wire them (ADR-002 = B, accepted 2026-12-03); the task decides the representation (omit versus declare) and records it.

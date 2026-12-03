@@ -2,7 +2,7 @@
 
 - **Status:** Draft v1 (setup run 1, 2026-12-03). Intended behavior plus the verified backend mapping. Backend contracts remain the backends' (`RULES.md` §7).
 - **Sources read for this version (read-only):** store `specs/02-9_SAD_System_Management.md` §13–§14; store controllers (`/system/**`, `/stores/{storeId}/publishable-keys`, `/health`, `/invites`, `/keys`) and `PlatformPermission`; IAM controllers (`PlatformRoleController`, `PlatformPermissionController`, `MfaResetController`, `StepUpController`, `MachineClientAdministrationController`, `StoreDirectoryController`, `CurrentIdentityController`, `TrustedDeviceController`) and `PlatformPermission`; IAM `E07-T04_CLIENT_ONBOARDING.md`; user decision files under `/contracts/`; the admin `route-table.js`.
-- **Host column:** where the screen lives depends on [ADR-002](../adr/ADR-002-scope-split-with-admin-webapp.md) (OPEN). `NEW` = no app hosts it today (built here under A, B and recommended B); `ADMIN` = already built in `mnd-admin-webapp` (built here only under A, as a port); `ADMIN-BLOCKED` = backlogged in admin and blocked on the gateway route.
+- **Host column:** decided by ADR-002 = B (user decision 2026-12-03 (ADR-002)). `NEW` = no app hosts it today, built here; `ADMIN` = built in `mnd-admin-webapp`, stays there, **not built here** (the task IDs are not planned); `HERE (from admin)` = admin TASK-035/036, moved here, blocked on the IAM cutover.
 - **Status legend:** `REAL` = route exists in store-api source/SAD; `REAL-IAM` = route exists in mnd-iam-api and is reachable at `/api/system/iam/**` only after the cutover (user decision 2026-12-03 (decision 25)); `NEEDS SR-nn` = no route, see the register in §10; `NOT BUILT (proposal)` = documented by the backend as a proposal.
 
 ## 1. Contract conventions
@@ -18,19 +18,19 @@
 | `/auth/callback`, `/auth/mfa`, `/auth/device` | Sign-in steps | public / challenge token | NEW | SYS-007, SYS-010 |
 | `/` | Platform home | `Access.SESSION` (sections by code) | NEW | SYS-009, SYS-011 |
 | `/access-denied`, `/enroll-mfa` | States | `Access.SESSION` | NEW | SYS-008, SYS-010 |
-| `/workflows`, `/workflows/:workflowId/:transactionId/:runId` | Workflows, run | `platform.workflows.read` or `operate` | ADMIN | SYS-012 [ADR-002] |
-| `/notifications` | Notification log and providers | `platform.notifications.read` | ADMIN | SYS-013 [ADR-002] |
-| `/search-indexes` | Search indexes | `platform.search.read` | ADMIN | SYS-014 [ADR-002] |
-| `/chat-reports`, `/chat-reports/:reportId` | Chat reports | `platform.chat.moderate` | ADMIN | SYS-015 [ADR-002] |
+| `/workflows`, `/workflows/:workflowId/:transactionId/:runId` | Workflows, run | `platform.workflows.read` or `operate` | ADMIN | SYS-012 not planned |
+| `/notifications` | Notification log and providers | `platform.notifications.read` | ADMIN | SYS-013 not planned |
+| `/search-indexes` | Search indexes | `platform.search.read` | ADMIN | SYS-014 not planned |
+| `/chat-reports`, `/chat-reports/:reportId` | Chat reports | `platform.chat.moderate` | ADMIN | SYS-015 not planned |
 | `/ui-defaults` | UI defaults | `platform.ui.defaults.manage` | NEW | SYS-016 |
 | `/health` | Service health | `Access.SESSION` (public route; shape to verify) | NEW | SYS-017 |
 | `/events` | Event outbox | needs a code (SR-03) | NEW | SYS-018 |
 | `/security/publishable-keys` | Publishable keys | `platform.api_keys.manage` | NEW | SYS-019 |
-| `/security/roles`, `/security/roles/:roleId`, `/security/audit` | Platform roles, audit | `platform.roles.grant` / `manage` | ADMIN | SYS-023 [ADR-002] |
-| `/security/mfa-reset` | MFA reset | `platform.iam.mfa.reset` | ADMIN-BLOCKED | SYS-021 [ADR-002] [CUTOVER] |
-| `/security/clients` | Client provisioning | `platform.iam.clients.manage` | ADMIN-BLOCKED | SYS-022 [ADR-002] [CUTOVER] |
+| `/security/roles`, `/security/roles/:roleId`, `/security/audit` | Platform roles, audit | `platform.roles.grant` / `manage` | ADMIN | SYS-023 not planned |
+| `/security/mfa-reset` | MFA reset | `platform.iam.mfa.reset` | HERE (from admin) | SYS-021 [CUTOVER] |
+| `/security/clients` | Client provisioning | `platform.iam.clients.manage` | HERE (from admin) | SYS-022 [CUTOVER] |
 | `/security/identities` | Identity lookup | needs a code (SR-05) | NEW | SYS-024 |
-| `/local-market/**`, `/feedback/**`, `/pricing/survey-rewards` | Platform market, feedback, pricing | `platform.localmarket.manage`, `platform.feedback.*.manage`, `platform.promotion.manage` | ADMIN | SYS-020 [ADR-002] |
+| `/local-market/**`, `/feedback/**`, `/pricing/survey-rewards` | Platform market, feedback, pricing | `platform.localmarket.manage`, `platform.feedback.*.manage`, `platform.promotion.manage` | ADMIN | SYS-020 not planned |
 
 ## 3. Domain: session and identity
 | Screen / journey | Backend | Status |
@@ -82,8 +82,8 @@ The backend has `EventOutboxService.requeueDead(eventId)` and dead events logged
 | Grant / revoke a role | `POST …/{roleId}/assignments`, `DELETE …/{roleId}/assignments/{userId}` + `X-Step-Up-Token` (`PLATFORM_ROLE_CHANGE`, target `roleId:userId`) | `platform.roles.grant` | REAL-IAM; ADMIN; the user is identified by typed id (no lookup, user confirmation 2026-12-04 (G)) |
 | Edit role permissions | `POST …/{roleId}/permissions`, `DELETE …/{roleId}/permissions/{code}` + step-up (target `roleId:code`); `GET /system/iam/platform-permissions` catalog | `platform.roles.manage` | REAL-IAM; `409 templatePermission` for template permissions |
 | Role change audit | `GET /system/iam/platform-roles/audit?roleId&userId&page&limit` (page from 0, limit 1–200, default 50) | roles `manage` or `grant` | REAL-IAM; history starts at IAM migration V017 |
-| Administrative MFA reset | `POST /system/iam/identities/{identityId}/mfa-reset` → `204`; proof `PLATFORM_ROLE_CHANGE` target `mfa-reset:<id>`; `403` actor lacks permission, `409` actor = target or target has no enabled factor | `platform.iam.mfa.reset` | REAL-IAM, gateway-gated; ADMIN-BLOCKED (TASK-035) |
-| Machine client provisioning (service, POS, Mini App) and secret rotation; secret in the response once | `POST /system/iam/clients/service|pos|mini-app`, `POST …/{clientId}/secret` + step-up | `platform.iam.clients.manage` | REAL-IAM, gateway-gated; ADMIN-BLOCKED (TASK-036); request/response field shapes verified in SYS-022 |
+| Administrative MFA reset | `POST /system/iam/identities/{identityId}/mfa-reset` → `204`; proof `PLATFORM_ROLE_CHANGE` target `mfa-reset:<id>`; `403` actor lacks permission, `409` actor = target or target has no enabled factor | `platform.iam.mfa.reset` | REAL-IAM, gateway-gated; HERE (admin TASK-035 moved here, ADR-002 B) |
+| Machine client provisioning (service, POS, Mini App) and secret rotation; secret in the response once | `POST /system/iam/clients/service|pos|mini-app`, `POST …/{clientId}/secret` + step-up | `platform.iam.clients.manage` | REAL-IAM, gateway-gated; HERE (admin TASK-036 moved here, ADR-002 B); request/response field shapes verified in SYS-022 |
 | Cross-store publishable API keys (list, create with step-up, update, delete) | `/stores/{storeId}/publishable-keys[...]` (store-api; the platform code `platform.api_keys.manage` is accepted on any store) | `platform.api_keys.manage` | REAL; the store is chosen by typed id: **NEEDS SR-08** (a platform store lookup/list; none exists) |
 | Identity lookup and MFA status (who is this user id; has MFA; last sign-in) | none | needs a code | NEEDS SR-05 (IAM) |
 | Platform invites (list, revoke, create platform staff) | `/invites` is store-scoped create/accept | needs a code | NEEDS SR-09 (IAM) |
@@ -92,7 +92,7 @@ The backend has `EventOutboxService.requeueDead(eventId)` and dead events logged
 | Secret API key generate/revoke from the browser | `/keys` (key-authenticated) | — | **Rejected** (RULES §1) |
 
 ## 12. Domain: platform market, feedback and pricing (SYS-020, ADMIN under B)
-Routes exist and are in use by the admin app: `/system/local-market/**` (stall review, photo review, intent rules, clusters, fees; `platform.localmarket.manage`), `/system/feedback/surveys…`, `/system/feedback/survey-templates…`, `/system/feedback/ideas` (`platform.feedback.surveys.manage`, `platform.feedback.ideas.manage`), `/system/pricing/stores/{storeId}/survey-reward-promotions` (`platform.promotion.manage`). They are listed here for ADR-002 completeness; this SAD does not specify them further. Under A they are ports, specified from the admin code at port time; under B nothing is built here.
+Routes exist and are in use by the admin app: `/system/local-market/**` (stall review, photo review, intent rules, clusters, fees; `platform.localmarket.manage`), `/system/feedback/surveys…`, `/system/feedback/survey-templates…`, `/system/feedback/ideas` (`platform.feedback.surveys.manage`, `platform.feedback.ideas.manage`), `/system/pricing/stores/{storeId}/survey-reward-promotions` (`platform.promotion.manage`). They are listed here for completeness; they stay in admin (ADR-002 = B) and this SAD does not specify them further; under B nothing is built here.
 
 ## 13. Journeys (cross-cutting)
 1. **Operator sign-in:** open app → OIDC redirect → IAM login → MFA (and device verification if new) → `/auth/callback` → `/iam/me` → if the platform grant list is empty, `/enroll-mfa`; else the home with sections by code.

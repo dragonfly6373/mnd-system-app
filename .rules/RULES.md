@@ -5,7 +5,7 @@ This file is the canonical charter and session-startup contract for this reposit
 ## 1. Project Charter
 * **Base Directory:** `.rules`
 * **Core Goal:** Build the platform operations control plane of the `com.mnd.store` platform: a browser app for system operators, security administrators and IT staff that works the platform-wide (`platform.*`) back-office surface of the backends (`mnd-store-api`, `mnd-iam-api`): workflow and event operations, notification and search health, platform security and IAM administration, audit, and platform configuration. It is a thin, permission-driven client of the real backend contracts. It does not own business rules, money logic or identity data.
-* **Position next to the admin app:** `mnd-admin-webapp` is the merchant/store control plane and today also hosts several platform screens. Which platform screens live in which app is **OPEN (needs user decision)**, recorded in [ADR-002](adr/ADR-002-scope-split-with-admin-webapp.md). Until the user answers, no task may build, move or duplicate a screen that the admin app already ships.
+* **Position next to the admin app:** `mnd-admin-webapp` is the merchant/store control plane and today also hosts several platform screens. Decided by user decision 2026-12-03 (ADR-002 = B), recorded in [ADR-002](adr/ADR-002-scope-split-with-admin-webapp.md): this app hosts only NEW platform operations (plus admin TASK-035/036 as SYS-021/SYS-022); screens the admin app already ships stay there, and no task may build, move or duplicate one without a recorded user decision.
 * **Invariants & Non-Goals:**
   * **Invariants:**
     - **Backend contracts are the truth.** A route, field, permission code or behavior exists only if accepted backend docs (`.rules/backend-api/`, `.rules/iam-api/`) or backend source describe it. Anything else is a `SYSTEM-REQ` (§7), built behind a clearly marked provisional adapter, never as if it existed.
@@ -29,6 +29,7 @@ This file is the canonical charter and session-startup contract for this reposit
 
 ### User decisions that bound this app
 Quote decisions as `user decision <date> (<id>)`; the source files are under `/contracts/admin-notes/`, `/contracts/backend-requests/processed/`, `/contracts/iam-requests/processed/`.
+- 2026-12-03 (ADR-002): scope split = B; MFA reset and client provisioning are hosted here (SYS-021/022). Shared code = copy with provenance (ADR-001 D6, `specs/shared-code-ledger.md`). Token audience = X2 (ADR-001 D4, Q11).
 - 2026-12-03 (decision 25): one base URL `/api`, one token; the gateway routes `/api/system/iam/**` to mnd-iam-api after the cutover (store E20-T02). Applied to this app unless a source says otherwise.
 - 2026-12-04 (follow-up 5): `platform.workflows.read` (list/detail/dashboard) versus `platform.workflows.operate` (resume/cancel).
 - 2026-12-04 (follow-up 8): the chat moderation UI was built in `mnd-admin-webapp` "avoiding delivery blocks for `mnd-system-webapp`".

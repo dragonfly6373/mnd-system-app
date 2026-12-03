@@ -1,6 +1,6 @@
 # ADR-002: Scope split between `mnd-system-webapp` and `mnd-admin-webapp`
 
-- **Status:** **OPEN (needs user decision).** Nothing in this ADR is decided. Written 2026-12-03 (setup run 1). Until it is answered, no task may build, move, duplicate or delete a platform screen that `mnd-admin-webapp` already ships (list in "Evidence"). Tasks that depend on the answer are marked `[ADR-002]` in the plans.
+- **Status:** **Accepted (2026-12-03, user decision 2026-12-03 (ADR-002 = B))**. Written 2026-12-03 (setup run 1); answered the same day. Option B: this app hosts only NEW platform operations; the platform screens that exist in `mnd-admin-webapp` stay there unchanged. One host per screen. Tasks that were marked `[ADR-002 = A]` are not planned.
 - **Related:** `RULES.md` §1; [ADR-001](./ADR-001-system-webapp-architecture.md); store ADR-025 (names `system-webapp` as the Super Admin surface), ADR-036 (platform roles, "E11 … expected to reuse it"), ADR-038 (`mnd-admin-webapp` as the E11 client).
 
 ## Question
@@ -62,4 +62,9 @@ If the user prefers A, the plans carry a pre-written migration phase (Plan 05, S
 3. Admin TASK-035 and TASK-036: host here or in admin? Recommendation under B: here, because they are new, security-sensitive and not started.
 
 ## Decision record
-_Pending. When the user answers: set the Status to `Accepted (<date>, user decision <id>)`, quote the answer, update `plans/`, `tasks/README.md`, the SAD host column and `RULES.md` §1 in the same commit._
+- **Date / source:** 2026-12-03, user decision 2026-12-03 (ADR-002), file `/contracts/system-notes/SYSTEM-DECISION-2026-12-03-first-task-adr002-shared-code.md`.
+- **Answer:** **B**, and admin TASK-035 (platform MFA reset) and TASK-036 (client provisioning) are hosted in `mnd-system-webapp` (sub-question 3). They leave the admin backlog ("moved to mnd-system-webapp by user decision 2026-12-03 (ADR-002 B)"); here they are SYS-021 and SYS-022, gated on the IAM cutover (user decision 2026-12-03 (decision 25)).
+- **Rule:** this app hosts only NEW platform operations (security/IAM administration, audit, platform configuration such as UI defaults and publishable keys, health, outbox/event operations, cross-domain recovery). The screens that already exist in the admin app stay there unchanged. A screen group can move later only by a recorded user decision.
+- **Sub-question 1 (home shows the platform dashboard summary even when admin does too): ASSUMPTION (needs user confirmation).** Not asked separately; the recommendation (yes) is kept.
+- **Sub-question 2 (no cross-app links in v1): ASSUMPTION (needs user confirmation).** Not asked separately; the recommendation (no links) is kept.
+- **Plan changes:** the `[ADR-002 = A]` branches (SYS-012 to SYS-015, SYS-020, SYS-023) are removed from the active plans. Plan 05's migration phase (SYS-035) is kept only as "not planned, available by a later decision". Option A's pre-written migration path stays documented above for that later decision.

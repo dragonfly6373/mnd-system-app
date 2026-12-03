@@ -2,28 +2,28 @@
 
 Lifecycle folders: [`backlog/`](./backlog/) (not selected), [`active/`](./active/) (being executed), [`completed/`](./completed/) (archived). A task moves with `git mv`, only when the user selects it (backlog → active) or its acceptance criteria are verified (active → completed). IDs are `SYS-NNN` and never renumbered.
 
-## Open user decisions
-| # | Decision | Where | Blocks | Recommendation |
-| --- | --- | --- | --- | --- |
-| 1 | **Scope split with the admin app** (A all platform screens here, B only new platform operations here, C do not build this app) | [ADR-002](../adr/ADR-002-scope-split-with-admin-webapp.md) | Plan 03 screens marked [ADR-002 = A], SYS-023, SYS-035; hosting of SYS-021/022 | **B**, with a per-group move to A later by recorded decision |
-| 2 | **Token audience for a second web client** (X1 share the admin client id, X2 IAM adds the fixed audience `store-api`, X3 store accepts a list) | [ADR-001](../adr/ADR-001-system-webapp-architecture.md) D4; IAM note 2026-12-04 (run 15) | live sign-in only (SYS-007 live part, SYS-032) | **X2** |
-| 3 | **Shared code policy** (copy / copy with provenance / shared package) | ADR-001 D6 | nothing now; revisit at the end of Plan 02 | **Copy with provenance** |
-| 4 | **Accept ADR-001** as written (stack = admin stack) | ADR-001 | formal status only | accept |
-| 5 | **Phase meaning of "needs SYSTEM-REQ"**: write each request only when its task is selected | SAD §18 | nothing | as stated |
+## User decisions
+| # | Decision | Where | Outcome |
+| --- | --- | --- | --- |
+| 1 | Scope split with the admin app | [ADR-002](../adr/ADR-002-scope-split-with-admin-webapp.md) | **B**, and admin TASK-035/036 are hosted here as SYS-021/SYS-022 (user decision 2026-12-03 (ADR-002)). Sub-questions 1 (home shows the dashboard summary) and 2 (no cross-app links in v1): ASSUMPTION (needs user confirmation) |
+| 2 | Token audience for a second web client | [ADR-001](../adr/ADR-001-system-webapp-architecture.md) D4 | **X2**: IAM adds audience `store-api`; own OIDC client (user decision 2026-12-03 (Q11)) |
+| 3 | Shared code policy | ADR-001 D6 | **Copy with provenance**; revisit a shared package at the end of Plan 02 (user decision 2026-12-03 (shared code)) |
+| 4 | Accept ADR-001 as written | ADR-001 | Accepted by autopilot default: ASSUMPTION (needs user confirmation) |
+| 5 | Phase meaning of "needs SYSTEM-REQ" (write each request only when its task is selected) | SAD §18 | Accepted by autopilot default: ASSUMPTION (needs user confirmation) |
 
-Not open (decided elsewhere, quoted): one base URL/one token (user decision 2026-12-03 (decision 25)); refetch on focus, no polling (user decision 2026-12-04 (follow-up 6)); `platform.workflows.read` vs `operate` (follow-up 5).
+No decision is open. Not open (decided elsewhere, quoted): one base URL/one token (user decision 2026-12-03 (decision 25)); refetch on focus, no polling (user decision 2026-12-04 (follow-up 6)); `platform.workflows.read` vs `operate` (follow-up 5).
 
 ## Master roadmap
 | Plan | Tasks | Status |
 | --- | --- | --- |
 | [01 Foundation and contract discovery](../plans/01-foundation-and-contract-discovery.md) | SYS-001, SYS-002, SYS-003, SYS-004, SYS-005, SYS-006 | briefs ready in `backlog/` |
 | [02 Identity and application shell](../plans/02-identity-and-application-shell.md) | SYS-007, SYS-008, SYS-009, SYS-010 | briefs ready in `backlog/` |
-| [03 Platform operations](../plans/03-platform-operations.md) | SYS-011 to SYS-020 | briefs after ADR-002 |
-| [04 Security and IAM administration](../plans/04-security-and-iam-administration.md) | SYS-021 to SYS-027 | briefs after ADR-002 and the IAM cutover |
-| [05 Integration and readiness](../plans/05-integration-and-readiness.md) | SYS-031 to SYS-035 | later |
+| [03 Platform operations](../plans/03-platform-operations.md) | SYS-011 to SYS-020 | SYS-011 brief after Plan 02; others per plan |
+| [04 Security and IAM administration](../plans/04-security-and-iam-administration.md) | SYS-021 to SYS-027 | SYS-021/022 briefs written (gated on the IAM cutover); the rest later |
+| [05 Integration and readiness](../plans/05-integration-and-readiness.md) | SYS-031 to SYS-034 (SYS-035 not planned) | later |
 
 ### Gate legend
-`[ADR-002]` scope split answer · `[CUTOVER]` IAM cutover and the live gateway route `/api/system/iam/**` · `[AUD]` token-audience answer · `[SR-nn]` backend request (SAD §18) · `[HOST]` host-only live check.
+`[ADR-002]` (answered: B) · `[CUTOVER]` IAM cutover and the live gateway route `/api/system/iam/**` · `[AUD]` token-audience answer · `[SR-nn]` backend request (SAD §18) · `[HOST]` host-only live check.
 
 ### Epic list
 | Epic | Tasks | Ready without any decision? |
