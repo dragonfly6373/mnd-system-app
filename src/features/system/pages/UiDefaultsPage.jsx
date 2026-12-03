@@ -8,7 +8,7 @@ import { useEffectiveConfiguration } from '../hooks/useUiDefaults.js';
 import { TargetKind, validateKey, validateViewName } from '../utils/ui-defaults.js';
 
 const KINDS = [
-  { value: TargetKind.LAYOUT, label: 'Layout (a screen zone)' },
+  { value: TargetKind.LAYOUT, label: 'Layout (page arrangement)' },
   { value: TargetKind.VIEW, label: 'View (a list or table)' },
 ];
 

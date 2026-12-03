@@ -28,7 +28,7 @@ function WorkflowsCard({ section }) {
 
 function NotificationsCard({ section }) {
   return (
-    <Card title="Notifications">
+    <Card title="Notification delivery">
       <KeyValueList
         items={[
           { term: 'Failed in the last 24 hours', value: <>{count(section.failedLast24h)} {section.failedLast24h > 0 && <Badge tone="danger">Needs attention</Badge>}</> },

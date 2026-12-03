@@ -10,7 +10,7 @@ test('home: summary cards, Refresh reads the summary again', async ({ page, back
   await signInWithDevToken(page);
 
   await expect(page.getByRole('heading', { level: 1, name: 'Platform home' })).toBeVisible();
-  for (const name of ['Workflows', 'Notifications', 'Search']) await expect(page.getByRole('region', { name })).toBeVisible();
+  for (const name of ['Workflows', 'Notification delivery', 'Search']) await expect(page.getByRole('region', { name, exact: true })).toBeVisible();
   await expect(page.getByText('Updated at 4 Dec 2026')).toBeVisible();
   await noSidewaysScroll(page);
   await page.screenshot({ path: testInfo.outputPath('home.png'), fullPage: true });

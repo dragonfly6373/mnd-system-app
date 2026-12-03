@@ -19,7 +19,7 @@ describe('platform home (SYS-011)', () => {
     expect(workflows.getByText('Failed runs').nextSibling.textContent).toContain('2');
     expect(workflows.getByText('Needs attention')).toBeTruthy();
     expect(workflows.getByText('Running').nextSibling.textContent).toBe('5');
-    const notifications = within(within(screen.getByRole("main")).getByRole("region", { name: "Notifications" }));
+    const notifications = within(within(screen.getByRole("main")).getByRole("region", { name: "Notification delivery" }));
     expect(notifications.getByText('Pending for more than 1 hour').nextSibling.textContent).toContain('3');
     const search = within(within(screen.getByRole("main")).getByRole("region", { name: "Search" }));
     expect(search.getByText('Active index version').nextSibling.textContent).toBe('ACTIVE');
@@ -45,7 +45,7 @@ describe('platform home (SYS-011)', () => {
     });
     await card("Search");
     expect(noCard('Workflows')).toBeNull();
-    expect(noCard('Notifications')).toBeNull();
+    expect(noCard("Notification delivery")).toBeNull();
   });
 
   it('makes no summary call for a person whose grants unlock no section', async () => {
