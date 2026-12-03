@@ -19,3 +19,8 @@ Every file copied from `/mnd-admin-webapp` gets one row. Fixes found here are re
 | `.rules/design/output/scss/**` | `.rules/design/output/scss/**` | unknown (as above) | `styles.scss` line 1 uses `@use "variables"` (the admin twin says `"variable"`, which does not resolve, so the admin's `design:build` fails; the sync test normalizes both). Reported for the admin app, not edited there | SYS-003 |
 | `tests/styles/design-sync.test.js`, `tests/styles/reduced-motion.test.js` | same paths | unknown (as above) | none (task reference comment kept) | SYS-003 |
 | `package.json` scripts `design:build`, `design:watch`, `design:fonts`; `sass` 1.106.1 | `package.json` | unknown (as above) | none | SYS-003 |
+| `src/common/api/{http-client.js,api-error.js,ApiClientProvider.jsx,http-client.test.js}` | `src/common/api/` | unknown (as above) | none (the comment citing an admin request file in `api-error.js` is historical); `ui-preferences-api.js` NOT copied (UI defaults are SYS-016) | SYS-004 |
+| `src/common/query/{query-client,query-keys}.js`, `query-client.test.js`, `query-conventions.test.jsx` | `src/common/query/` | unknown (as above) | none | SYS-004 |
+| `src/common/config/env.js`, `env.test.js` | `src/common/config/` | unknown (as above) | comments re-pointed (OIDC client is this app's own, ADR-001 D4 = X2; IAM switch serves SYS-021/022); test fixtures renamed from `mnd-admin` | SYS-004 |
+| `src/common/utils/{form-errors,date-range,format}.js` + tests | `src/common/utils/` | unknown (as above) | none; `money.js` and `save-file.js` NOT copied (no planned screen needs them yet) | SYS-004 |
+| `package.json` dependency `@tanstack/react-query` 5.107.1 | `package.json` | unknown (as above) | none | SYS-004 |

@@ -1,6 +1,6 @@
 # SYS-004: Build the API and query clients
 
-- **Status:** Proposed (not started)
+- **Status:** Completed (2026-12-03, build run 2; autopilot)
 - **Priority:** P0
 - **Plan:** [Foundation and contract discovery](../../plans/01-foundation-and-contract-discovery.md)
 - **Specification:** `RULES.md` §9; SAD §1, §14, §15; ADR-001 D3, D7
@@ -29,3 +29,5 @@ Provide the one HTTP client, error model, query client and env reader that every
 
 ## Ledger
 - 2026-12-03 (setup run 1): brief written. Nothing started. Note for the executor: the store notice `2026-12-03-envelope-codes-unauthorized-forbidden.md` says the 401/403 codes change at the IAM cutover; both must keep working.
+- 2026-12-03 (build run 2): copied the clients as-is (ledger rows). Added `@tanstack/react-query` 5.107.1 (the admin pin; required by the brief). 401/403 handling already branches on the HTTP status and accepts `VALIDATION_ERROR`/`UNAUTHORIZED`/`FORBIDDEN` (both sides of the IAM cutover); no adaptation was needed. `readOidcConfig` is kept for SYS-007. The admin test files cover every acceptance case (status to kind, unreadable body, network, 401 token callback, `sk_` refusal, explicit Authorization, Idempotency-Key, FormData, abort).
+- Gates: `npm run lint` pass (plain-module React ban applies); `npx vitest run src/common --maxWorkers=2` 56/56 pass; `npm run build` pass. Full suite: not run (scoped per testing plan).

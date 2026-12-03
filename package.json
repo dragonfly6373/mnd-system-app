@@ -16,6 +16,7 @@
     "design:fonts": "node -e \"require('node:fs').cpSync('src/styles/fonts', '.rules/design/output/assets/css/fonts', { recursive: true })\""
   },
   "dependencies": {
+    "@tanstack/react-query": "5.107.1",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

@@ -53,7 +53,8 @@ State after SYS-001 (build run 2, 2026-12-03): a governed Vite + React scaffold;
 
 | Item | State |
 | --- | --- |
-| `package.json` | name `mnd-system-webapp`; scripts `dev`, `build`, `preview`, `lint`, `test`, `test:watch`, `test:e2e`; exact pins (react 19.3.1, vite 6.4.5, vitest 5.1.0, eslint 10.15.0, Playwright 1.65.1, Testing Library). Also `eslint-plugin-boundaries` 7.4.4 and `eslint-import-resolver-typescript` 4.4.5 (SYS-002). `sass` 1.106.1 (SYS-003). No router, query or OIDC dependency yet (SYS-004, SYS-007). |
+| `package.json` | name `mnd-system-webapp`; scripts `dev`, `build`, `preview`, `lint`, `test`, `test:watch`, `test:e2e`; exact pins (react 19.3.1, vite 6.4.5, vitest 5.1.0, eslint 10.15.0, Playwright 1.65.1, Testing Library). Also `eslint-plugin-boundaries` 7.4.4 and `eslint-import-resolver-typescript` 4.4.5 (SYS-002). `sass` 1.106.1 (SYS-003). `@tanstack/react-query` 5.107.1 (SYS-004). No router or OIDC dependency yet (SYS-007, SYS-009). |
+| `src/common/` | `api/` (http client, `ApiRequestError`, `ApiClientProvider`), `query/` (query client, `createQueryKeys`), `config/env.js` (`readApiConfig`, `readOidcConfig`, `iamRoutesLive`), `utils/` (`form-errors`, `date-range`, `format`), all with tests (SYS-004). |
 | `src/` | `main.jsx` and a placeholder `App.jsx`; no styles yet (SYS-003). Smoke test in `tests/app.smoke.test.jsx`. |
 | `.rules/design/` | copies of the admin's static design plans 01–03 and README (status line says "plans only"). No `output/` track yet. |
 | `.rules/input/` | the unprocessed architecture draft and its processing summary (stage 2 of the setup run). |
