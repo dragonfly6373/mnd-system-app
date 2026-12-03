@@ -15,7 +15,7 @@
 ## 2. Route map and access rules (proposed; one route table, `RULES.md` §8)
 | App route | Title | Access (`Access.platform(any of)`) | Host | Task |
 | --- | --- | --- | --- | --- |
-| `/auth/callback`, `/auth/mfa`, `/auth/device` | Sign-in steps | public / challenge token | NEW | SYS-007, SYS-010 |
+| `/auth/callback` | Sign-in callback | public | NEW | SYS-007 |
 | `/` | Platform home | `Access.SESSION` (sections by code) | NEW | SYS-009, SYS-011 |
 | `/access-denied`, `/enroll-mfa` | States | `Access.SESSION` | NEW | SYS-008, SYS-010 |
 | `/workflows`, `/workflows/:workflowId/:transactionId/:runId` | Workflows, run | `platform.workflows.read` or `operate` | ADMIN | SYS-012 not planned |
@@ -23,7 +23,7 @@
 | `/search-indexes` | Search indexes | `platform.search.read` | ADMIN | SYS-014 not planned |
 | `/chat-reports`, `/chat-reports/:reportId` | Chat reports | `platform.chat.moderate` | ADMIN | SYS-015 not planned |
 | `/ui-defaults` | UI defaults | `platform.ui.defaults.manage` | NEW | SYS-016 |
-| `/health` | Service health | `Access.SESSION` (public route; shape to verify) | NEW | SYS-017 |
+| `/health` | Service health | `Access.SESSION` (public route; plain-text liveness, SYS-006) | NEW | SYS-017 |
 | `/events` | Event outbox | needs a code (SR-03) | NEW | SYS-018 |
 | `/security/publishable-keys` | Publishable keys | `platform.api_keys.manage` | NEW | SYS-019 |
 | `/security/roles`, `/security/roles/:roleId`, `/security/audit` | Platform roles, audit | `platform.roles.grant` / `manage` | ADMIN | SYS-023 not planned |
@@ -36,16 +36,16 @@
 | Screen / journey | Backend | Status |
 | --- | --- | --- |
 | Sign in (OIDC code + PKCE at the IAM issuer, callback, exchange as admin TASK-004) | issuer discovery/token endpoints; `/auth/login` today; IAM-issued tokens after the cutover | REAL; the client registration and token audience need user/IAM action (ADR-001 D4, SR-01) |
-| MFA challenge | `POST /auth/mfa` with the `MFA_PENDING` challenge token | REAL (store-api today, IAM after the cutover) |
-| New-device verification | `/auth/device-verification`, `/auth/device-verification/completion` (`DEVICE_PENDING`) | REAL |
+| MFA challenge | Issuer page `/login/mfa` inside the authorization flow (IAM ADR-004); no SPA screen | REAL (SYS-006) |
+| New-device verification | Issuer page `/login/device` inside the authorization flow; no SPA screen | REAL (SYS-006) |
 | Current identity and grants | `GET /iam/me` | REAL (store and IAM); grants empty without MFA |
-| Step-up dialog (phone code or TOTP) | `POST /auth/step-up`, `/auth/step-up/completion`, `/auth/step-up/totp` | REAL-IAM (store proxies today through its IAM adapter; verify path in SYS-006) |
+| Step-up dialog (phone code or TOTP) | `POST /auth/step-up`, `/auth/step-up/completion`, `/auth/step-up/totp` | REAL; `/api/auth/step-up*` reaches store-api before and after the cutover (SYS-006 R2-R4; open point C-1 on who mints the proof after the cutover) |
 | "Enroll MFA" explanation for a person with empty platform grants | `GET /iam/me`; enrollment is owned by IAM's own pages (`/auth/mfa` enrollment) | REAL; the link target is an IAM page (SR-02: confirm the enrollment URL for operators) |
 | Sign out, session expiry | client-side + issuer logout | REAL (as admin) |
 | Trusted devices list and revoke (own) | `GET /auth/devices`, `DELETE /auth/devices/{deviceId}` | REAL-IAM; optional (SYS-010) |
 
 ## 4. Domain: platform home (SYS-011)
-`GET /system/dashboard/summary` returns `generatedAt` plus the sections the caller may read: `workflows` (`platform.workflows.operate`: `failed`, `running`, `oldestFailedAt`), `notifications` (`platform.notifications.read`: `failedLast24h`, `pendingOlderThan1h`), `search` (`platform.search.read`: `activeVersionStatus`, `lastSyncError`, `lastSyncAt`). A caller with none of the three gets `403`. REAL. Note: the `workflows` section requires `operate` in the doc; follow-up 5 allowed `read` for it too (check the answer in SYS-006). The `moderation` section is not built. Cards link to the screen of the same domain **only if that screen is hosted here** (ADR-002); otherwise the card is information only.
+`GET /system/dashboard/summary` returns `generatedAt` plus the sections the caller may read: `workflows` (`platform.workflows.operate`: `failed`, `running`, `oldestFailedAt`), `notifications` (`platform.notifications.read`: `failedLast24h`, `pendingOlderThan1h`), `search` (`platform.search.read`: `activeVersionStatus`, `lastSyncError`, `lastSyncAt`). A caller with none of the three gets `403`. REAL. The `workflows` section is returned for `platform.workflows.read` or `operate` (verified in SYS-006, `DashboardSummaryService.java:68-69`). The `moderation` section is not built. Cards link to the screen of the same domain **only if that screen is hosted here** (ADR-002); otherwise the card is information only.
 
 ## 5. Domain: workflows (SYS-012, ADMIN under B)
 | Screen | Backend | Status |
@@ -67,7 +67,7 @@ Journey (resume): operator opens a failed run → reads state, last step, age �
 The backend has `EventOutboxService.requeueDead(eventId)` and dead events logged at `CRITICAL outbox.dead`, but **no staff route to list or requeue events** (store SAD §13.1: "operator requeue … arrive with E13-T06"; no controller found). NEEDS SR-03 (store): `GET /system/events?state=dead|pending…` and `POST /system/events/{id}/requeue` with a platform permission (`platform.workflows.operate` or a new code) and an audit event. Until then `/events` is `unavailable` with the request reference.
 
 ## 9. Domain: service health (SYS-017)
-`GET /health` (public, store-api `HealthController`). The response shape and what it reports are not documented in the sources read; SYS-006 reads `HealthController` and decides: if it is only liveness, the screen is a status chip in the shell footer, not a page. Flyway/schema versions: no route (rejected in the draft summary).
+`GET /health` (public, store-api and IAM `HealthController`) answers the plain text `ok` (no envelope, no detail); `/health/liveness` and `/health/readiness` (database) answer text and 503 (SYS-006, `specs/backend-contract-inventory.md` R6). It is liveness, so SYS-017 is a status chip in the shell footer, not a page. Flyway/schema versions: no route (rejected in the draft summary).
 
 ## 10. Domain: platform configuration and moderation
 | Screen | Backend | Status |

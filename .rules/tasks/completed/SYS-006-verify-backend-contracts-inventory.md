@@ -1,6 +1,6 @@
 # SYS-006: Verify the backend contract inventory
 
-- **Status:** Proposed (not started; read-only task, writes only documentation)
+- **Status:** Completed (2026-12-03)
 - **Priority:** P1
 - **Plan:** [Foundation and contract discovery](../../plans/01-foundation-and-contract-discovery.md)
 - **Specification:** SAD (all sections), `RULES.md` §7
@@ -28,3 +28,7 @@ Turn the SAD's mapping into a verified inventory: re-read the backend source and
 
 ## Ledger
 - 2026-12-03 (setup run 1): brief written. Nothing started. Known open verifications: `/health` shape; dashboard `workflows` section permission after follow-up 5; step-up route ownership before/after the cutover; exact response shapes of the client-provisioning routes.
+- 2026-12-03 (build run 3, autopilot: activated and completed in one run): wrote `specs/backend-contract-inventory.md` (R1-R8, IAM routes for SYS-021/022, marker resolutions, candidate clarifications). Fixed the SAD: dashboard `workflows` accepts `read` or `operate`; `/health` is plain-text liveness (SYS-017 = footer chip); MFA and new-device steps are issuer pages (no SPA `/auth/mfa`, `/auth/device` screens); step-up ownership noted.
+- Findings: C-1 who mints the step-up proof after the cutover (store `/auth/step-up*` vs IAM consume; candidate Clarification, not written; needed before live step-up); C-3 no gateway-reachable operator MFA enrollment route (SR-02, SYS-010 writes it).
+- ASSUMPTION (needs user confirmation): the SPA has no MFA challenge or device screens because the OIDC flow runs both steps on IAM pages (IAM ADR-004). SAD rows edited accordingly (`specs/02-1_SAD_System_Webapp.md` lines 39-40 and the route table row 1).
+- Gates: documentation only; no code. Full suite: not run (scoped per testing plan). Acceptance met: every route used by SYS-007..SYS-011 has a row with source; markers resolved; gateway column present. Not verified (stated in the file): trusted-device view fields, client step-up target string, role route details.
