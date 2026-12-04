@@ -1,6 +1,6 @@
-// Publishable keys (SYS-019) at desktop and phone width: load a typed store, create a key through the step-up
+// Publishable keys (SYS-019) at desktop and phone width: pick a store with the searchable picker (SR-08), create a key through the step-up
 // verification, see the token once, then revoke. Open the page before signing in; never goto or reload afterwards.
-import { axeViolations, expect, meResponse, noSidewaysScroll, ok, fail, signInWithDevToken, test } from './support/backend.js';
+import { axeViolations, expect, meResponse, noSidewaysScroll, ok, fail, paged, signInWithDevToken, test } from './support/backend.js';
 
 const TOKEN = 'pk_live_E2E_TOKEN_456';
 const key = (over = {}) => ({ id: 'k1', redacted: 'pk_...abcd', title: 'Storefront', createdBy: 'u1', createdAt: '2026-12-01T08:00:00Z', lastUsedAt: null, revokedAt: null, salesChannelIds: ['c1'], ...over });
@@ -18,6 +18,7 @@ test('publishable keys: create with step-up, token shown once, revoke', async ({
   let keys = [];
   const posts = [];
   backend.on('GET /iam/me', ok(meResponse()));
+  backend.on('GET /system/stores', paged([{ id: 's1', name: 'Cafe Hoa', kind: 'standard', status: 'active' }]));
   backend.on('GET /stores/s1/publishable-keys', () => ok(keys));
   backend.on('POST /stores/s1/publishable-keys', (request) => {
     posts.push({ proof: request.headers()['x-step-up-token'] ?? null, body: JSON.parse(request.postData()) });
@@ -31,8 +32,12 @@ test('publishable keys: create with step-up, token shown once, revoke', async ({
   await signInWithDevToken(page);
 
   await expect(page.getByRole('heading', { level: 1, name: 'Publishable keys' })).toBeVisible();
-  await page.getByRole('textbox', { name: 'Store ID (required)', exact: true }).fill('s1');
-  await page.getByRole('button', { name: 'Load keys', exact: true }).click();
+  const picker = page.getByRole('combobox', { name: 'Store (required)', exact: true });
+  await picker.fill('cafe');
+  const option = page.getByRole('option', { name: /Cafe Hoa/ });
+  await insideViewport(page, option, 'the store option');
+  await option.click();
+  await expect(page.getByText('Selected store:')).toBeVisible();
   await expect(page.getByText('This store has no publishable keys.')).toBeVisible();
   await noSidewaysScroll(page);
   expect(await axeViolations(page), 'axe on the empty key list').toEqual([]);

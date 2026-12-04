@@ -1,10 +1,12 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it } from 'vitest';
 import { axeViolations } from '@common/testing/a11y.js';
-import { fail, ok } from '@common/testing/stub-backend.js';
+import { fail, ok, paged } from '@common/testing/stub-backend.js';
 import { PLATFORM_PERMISSIONS } from '@common/testing/platform-permissions.js';
 import { renderApp } from '../testing/render-app.jsx';
 
+const STORES = 'GET /system/stores';
+const STORE_ROW = { id: 's1', name: 'Cafe Hoa', kind: 'standard', status: 'active' };
 const LIST = 'GET /stores/s1/publishable-keys';
 const CREATE = 'POST /stores/s1/publishable-keys';
 const PATCH = 'PATCH /stores/s1/publishable-keys/k1';
@@ -14,13 +16,14 @@ const key = (over = {}) => ({ id: 'k1', redacted: 'pk_...abcd', title: 'Storefro
 const STEP_UP_REQUIRED = () => fail(403, 'STEP_UP_REQUIRED', 'Step-up verification is required');
 
 async function open(handlers = {}, options = {}) {
-  const rendered = renderApp({ path: '/security/publishable-keys', handlers, ...options });
+  const rendered = renderApp({ path: '/security/publishable-keys', handlers: { [STORES]: () => paged([STORE_ROW]), ...handlers }, ...options });
   await screen.findByRole('heading', { level: 1, name: 'Publishable keys' });
   return rendered;
 }
-async function load(storeId = 's1') {
-  fireEvent.change(await screen.findByLabelText(/^Store ID/), { target: { value: storeId } });
-  fireEvent.click(screen.getByRole('button', { name: 'Load keys' }));
+async function load() {
+  const box = await screen.findByRole('combobox', { name: /^Store/ });
+  fireEvent.focus(box);
+  fireEvent.click(await screen.findByRole('option', { name: /Cafe Hoa/ }));
 }
 const dialog = (name) => screen.findByRole('dialog', { name });
 
@@ -34,20 +37,21 @@ describe('Publishable keys screen (SYS-019)', () => {
     expect(screen.getByText('Revoked')).toBeTruthy();
     expect(screen.getByText('Active')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'Revoke pk_...wxyz' })).toBeNull();
-    expect(stub.calls).toEqual(['GET /iam/me', LIST]);
+    expect(stub.calls).toEqual(['GET /iam/me', STORES, LIST]);
     expect(await axeViolations(container)).toEqual([]);
   });
 
-  it('refuses an empty store ID and an empty title without a request', async () => {
+  it('shows no keys until a store is chosen, and refuses an empty title without a request', async () => {
     const { stub } = await open({ [LIST]: ok([]) });
-    fireEvent.click(await screen.findByRole('button', { name: 'Load keys' }));
-    expect(await screen.findByText('Enter the store ID.')).toBeTruthy();
+    expect(await screen.findByRole('combobox', { name: /^Store/ })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Create key' })).toBeNull();
+    expect(stub.calls).toEqual(['GET /iam/me']);
     await load();
     expect(await screen.findByText('This store has no publishable keys.')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Create key' }));
     expect(await screen.findByText('Enter a title for the key.')).toBeTruthy();
     expect(screen.queryByRole('dialog')).toBeNull();
-    expect(stub.calls).toEqual(['GET /iam/me', LIST]);
+    expect(stub.calls).toEqual(['GET /iam/me', STORES, LIST]);
   });
 
   it('creates after the confirmation, retries once with the step-up proof, shows the token once and keeps it out of every cache', async () => {
@@ -186,5 +190,95 @@ describe('Publishable keys screen (SYS-019)', () => {
     const { stub } = renderApp({ path: '/security/publishable-keys', me: { mfaEnabled: false } });
     expect(await screen.findByRole('heading', { level: 2, name: 'Set up multi-factor authentication' })).toBeTruthy();
     expect(stub.calls).toEqual(['GET /iam/me']);
+  });
+
+  describe('store picker (SR-08)', () => {
+    const many = (from, n) => Array.from({ length: n }, (_, i) => ({ id: `s${from + i}`, name: `Store ${from + i}`, kind: i % 2 ? 'market_stall' : 'standard', status: 'active' }));
+
+    it('searches with a debounced q, keeps the chosen ID visible and is operable with the keyboard', async () => {
+      const urls = [];
+      const { container } = await open({
+        [STORES]: (request) => { urls.push(new URL(request.url).search); return paged([STORE_ROW, { id: 's2', name: 'Cafe Lan', kind: 'market_stall', status: 'active' }], 2); },
+        [LIST]: ok([]),
+      });
+      const box = await screen.findByRole('combobox', { name: /^Store/ });
+      expect(box.getAttribute('aria-expanded')).toBe('false');
+      fireEvent.focus(box);
+      await screen.findByRole('option', { name: /Cafe Hoa/ });
+      expect(urls).toEqual(['?page=0&limit=20']);
+      expect(box.getAttribute('aria-expanded')).toBe('true');
+      expect(await axeViolations(container)).toEqual([]);
+      fireEvent.change(box, { target: { value: 'cafe' } });
+      await waitFor(() => expect(urls.at(-1)).toBe('?page=0&limit=20&q=cafe'));
+      expect(urls).toHaveLength(2);
+      await screen.findByRole('option', { name: /Cafe Lan/ });
+      fireEvent.keyDown(box, { key: 'ArrowDown' });
+      fireEvent.keyDown(box, { key: 'ArrowDown' });
+      expect(box.getAttribute('aria-activedescendant')).toBe(screen.getByRole('option', { name: /Cafe Lan/ }).id);
+      fireEvent.keyDown(box, { key: 'ArrowUp' });
+      fireEvent.keyDown(box, { key: 'Enter' });
+      expect(await screen.findByText('This store has no publishable keys.')).toBeTruthy();
+      expect(box.value).toBe('Cafe Hoa');
+      expect(screen.getByText('s1', { selector: 'code' })).toBeTruthy();
+      expect(box.getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('closes with Escape and does not search until it is opened', async () => {
+      const urls = [];
+      await open({ [STORES]: (request) => { urls.push(request.url); return paged([STORE_ROW]); } });
+      expect(urls).toEqual([]);
+      const box = await screen.findByRole('combobox', { name: /^Store/ });
+      fireEvent.focus(box);
+      await screen.findByRole('option', { name: /Cafe Hoa/ });
+      fireEvent.keyDown(box, { key: 'Escape' });
+      expect(box.getAttribute('aria-expanded')).toBe('false');
+    });
+
+    it('pages with a load-more option', async () => {
+      const urls = [];
+      await open({
+        [STORES]: (request) => {
+          const page = Number(new URL(request.url).searchParams.get('page'));
+          urls.push(page);
+          return paged(page === 0 ? many(1, 20) : many(21, 5), 25, page, 20);
+        },
+      });
+      fireEvent.focus(await screen.findByRole('combobox', { name: /^Store/ }));
+      expect(await screen.findAllByRole('option')).toHaveLength(21);
+      expect(await screen.findByText('Showing 20 of 25 stores.')).toBeTruthy();
+      fireEvent.click(screen.getByRole('option', { name: 'Load more stores' }));
+      expect(await screen.findByRole('option', { name: /Store 25(?!\d)/ })).toBeTruthy();
+      expect(urls).toEqual([0, 1]);
+      expect(screen.queryByRole('option', { name: 'Load more stores' })).toBeNull();
+      expect(screen.getByText('Showing 25 of 25 stores.')).toBeTruthy();
+    });
+
+    it('says so when nothing matches', async () => {
+      await open({ [STORES]: () => paged([], 0) });
+      const box = await screen.findByRole('combobox', { name: /^Store/ });
+      fireEvent.change(box, { target: { value: 'zzz' } });
+      expect(await screen.findByText('No store name contains "zzz".')).toBeTruthy();
+      expect(screen.queryByRole('option')).toBeNull();
+    });
+
+    it('shows a failed lookup with a retry', async () => {
+      let calls = 0;
+      await open({ [STORES]: () => { calls += 1; return calls === 1 ? fail(429, 'RATE_LIMITED', 'slow down') : paged([STORE_ROW]); } });
+      fireEvent.focus(await screen.findByRole('combobox', { name: /^Store/ }));
+      expect(await screen.findByText(/Too many requests\./)).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+      expect(await screen.findByRole('option', { name: /Cafe Hoa/ })).toBeTruthy();
+    });
+
+    it('is not available without the platform.api_keys.manage code', async () => {
+      const { stub } = renderApp({
+        path: '/security/publishable-keys',
+        me: { platformPermissions: PLATFORM_PERMISSIONS.filter((code) => code !== 'platform.api_keys.manage') },
+        handlers: {},
+      });
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(screen.queryByRole('combobox', { name: /^Store/ })).toBeNull();
+      expect(stub.calls.some((call) => call === STORES)).toBe(false);
+    });
   });
 });

@@ -1,12 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { parseChannelChange, parseChannelIds, validateStoreId, validateTitle } from './publishable-keys.js';
+import { parseChannelChange, parseChannelIds, validateTitle } from './publishable-keys.js';
 
 describe('publishable key input rules', () => {
-  it('store id and title', () => {
-    expect(validateStoreId('')).toMatch(/Enter the store ID/);
-    expect(validateStoreId('a b')).toMatch(/no spaces/);
-    expect(validateStoreId('a/b')).toMatch(/no spaces/);
-    expect(validateStoreId(' store-1 ')).toBeNull();
+  it('title', () => {
     expect(validateTitle(' ')).toMatch(/Enter a title/);
     expect(validateTitle('x'.repeat(256))).toMatch(/at most 255/);
     expect(validateTitle('Storefront')).toBeNull();

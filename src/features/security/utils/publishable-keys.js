@@ -4,14 +4,6 @@ export const MAX_TITLE = 255;
 export const MAX_CHANNELS = 20;
 const ID_PATTERN = /^[^\s/?#\\]{1,255}$/;
 
-/** @returns {string|null} the problem, or null */
-export function validateStoreId(value) {
-  const text = (value ?? '').trim();
-  if (!text) return 'Enter the store ID.';
-  if (!ID_PATTERN.test(text)) return 'The store ID has no spaces or slashes and is at most 255 characters.';
-  return null;
-}
-
 export function validateTitle(value) {
   const text = (value ?? '').trim();
   if (!text) return 'Enter a title for the key.';
