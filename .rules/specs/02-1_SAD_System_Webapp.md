@@ -40,7 +40,7 @@
 | New-device verification | Issuer page `/login/device` inside the authorization flow; no SPA screen | REAL (SYS-006) |
 | Current identity and grants | `GET /iam/me` | REAL (store and IAM); grants empty without MFA |
 | Step-up dialog (phone code or TOTP) | `POST /auth/step-up`, `/auth/step-up/completion`, `/auth/step-up/totp` | REAL; `/api/auth/step-up*` reaches store-api before and after the cutover (SYS-006 R2-R4; C-1 RESOLVED by user decision 2026-12-04 (D2): the gateway routes `/api/auth/step-up/**` to mnd-iam-api at the cutover; no client change) |
-| "Enroll MFA" explanation for a person with empty platform grants | `GET /iam/me`; enrollment is owned by IAM's own pages (`/auth/mfa` enrollment) | REAL; the link target is an IAM page (SR-02 ANSWERED 2026-12-03 by IAM: no issuer page exists; enrollment is JSON routes `/auth/mfa/enrollment`, reachable same-origin as `/api/auth/mfa/**` after a gateway rule; the choice of target is OPEN with the user, IAM recommends this app builds the screen; keep text-only guidance until decided) |
+| "Enroll MFA" explanation for a person with empty platform grants | `GET /iam/me`; enrollment is owned by IAM's own pages (`/auth/mfa` enrollment) | REAL; the link target is an IAM page (SR-02 ANSWERED 2026-12-03 by IAM: no issuer page exists; enrollment is JSON routes `/auth/mfa/enrollment`, reachable same-origin as `/api/auth/mfa/**` after a gateway rule; SR-02 RESOLVED by user decision 2026-12-04 (I1): this app builds the setup screen on those routes (SYS-045), the gateway routes `/api/auth/mfa/**` to mnd-iam-api; with `iamRoutesLive()` off the text-only guidance stays) |
 | Sign out, session expiry | revoke + clear memory/cache + issuer end-session redirect (D6, SYS-042) | REAL (as admin) |
 | Trusted devices list and revoke (own) | `GET /auth/devices`, `DELETE /auth/devices/{deviceId}` | REAL-IAM; optional (SYS-010) |
 
@@ -130,7 +130,7 @@ No request file has been written yet: each is written as the first step of the t
 | ID | Target | Need | Needed by | Phase |
 | --- | --- | --- | --- | --- |
 | SR-01 | IAM | Register the system web app browser client (client id, redirect URIs, post-logout URIs, scopes) and answer the token-audience question (ADR-001 D4) | SYS-007 live sign-in | 2 |
-| SR-02 | IAM | Confirm the operator MFA enrollment page URL | SYS-010 | 2 (answered; target choice OPEN with the user) |
+| SR-02 | IAM | Confirm the operator MFA enrollment page URL | SYS-010 | 2 (answered; RESOLVED 2026-12-04: option 3, this app builds the screen, user decision 2026-12-04 (I1); built as SYS-045) |
 | SR-03 | Store | List and requeue dead/pending outbox events (route, permission, audit) | SYS-018 | 3. ANSWERED 2026-12-04 (store run 39, ADR-090): `input/STORE-ANSWER-2026-12-04-event-outbox-operator-routes.md`; permission split and no-step-up CONFIRMED by user decision 2026-12-04 (S9) |
 | SR-04 | Store | Run step timeline (redacted) | SYS-012 extension | not planned |
 | SR-05 | IAM | Identity lookup by email/phone/id with MFA status (masked) | SYS-024 | 4 |

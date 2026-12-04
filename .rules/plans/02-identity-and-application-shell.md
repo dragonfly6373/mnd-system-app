@@ -22,3 +22,5 @@ An operator can sign in (against stubs now, against the live IdP when the gates 
 - The shell renders title, breadcrumbs and navigation from the route table only; unavailable routes show their tracking `SYSTEM-REQ`.
 - The step-up dialog works against a stubbed `403 STEP_UP_REQUIRED` and a stubbed proof route.
 - 2026-12-04 (run 5): epic E2 closed and verified on the host: full gate at `a84d419` (lint clean, vitest 262 passed / 1 skipped, build OK, Playwright 18/18). SR-01 answered by IAM; user items since decided 2026-12-04: D1 refresh renewal (built run 6), D2 step-up gateway routing (C-1 resolved).
+
+- 2026-12-04 (run 12): SR-02 resolved (user decision 2026-12-04 (I1), option 3). The follow-up task SYS-045 builds the MFA setup screen over `/api/auth/mfa/**` (replaces the guidance text of `/enroll-mfa` when `iamRoutesLive()`). Other I-items (I2 to I7) concern IAM and the store only.
