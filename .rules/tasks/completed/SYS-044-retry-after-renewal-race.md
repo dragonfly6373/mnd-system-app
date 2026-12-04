@@ -24,6 +24,6 @@
 
 ## Ledger
 - 2026-12-04 (run 8): built. Tests: `session-store.test.js` (7 new cases incl. the in-flight sharing), `http-client.test.js` (5 retry cases; the existing 401 case now expects the extended context), `App.test.jsx` (end to end: `/iam/me` 401 -> renew -> retry with `AT-2`, session kept).
-- ASSUMPTION (needs user confirmation): a non-idempotent request without a step-up proof (a plain POST) is retried once after a 401, on the reasoning that a 401 is rejected before the handler runs. `src/common/api/http-client.js` (the `retryable` computation).
+- Confirmed by user decision 2026-12-04 (`input/SYSTEM-DECISION-2026-12-04-final-batch.md`): a non-idempotent request without a step-up proof (a plain POST) is retried once after a 401, on the reasoning that a 401 is rejected before the handler runs. `src/common/api/http-client.js` (the `retryable` computation).
 - Gates: `npm run lint` pass; `npx vitest run src/common/api src/features/iam src/app tests --maxWorkers=2` 22 files / 229 tests pass; `npm run build` pass. Full suite: not run here (scoped per testing plan; the run-end full suite is recorded in the SYS-044 follow-up below). No Playwright spec changed.
 - 2026-12-04 (run 8 host gate, orchestrator): VERIFIED at `bcd43c6` (log `logs/host-gate-system-full-bcd43c6.log`): lint clean, vitest 48 files 356 passed / 1 skipped, build OK, Playwright 30/30 (incl. `oidc-desktop` + `oidc-mobile`). Merged: `main` = `sandbox/main` = `bcd43c6`.
