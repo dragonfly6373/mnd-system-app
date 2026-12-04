@@ -51,3 +51,5 @@
 - ASSUMPTION (needs user confirmation): no typed-ID fallback when the lookup fails (a 404 or an outage blocks the screen until the lookup works); `src/features/security/components/StorePicker.jsx`. Store ASSUMPTIONs carried: permission `platform.api_keys.manage` and `status: "active"` for every store (ADR-091 D4, D5); the `status` is not shown.
 - Gates: `npm run lint` clean; vitest PublishableKeysPage, security feature, common/hooks, src/app, tests/architecture all pass (new tests: 6 picker cases, api, hook); `npm run build` OK. No `src/styles/` change (existing `.combobox`, `.listbox`, `.option`); no admin copy, no ledger row needed. Full suite: not run (scoped per testing plan).
 - Host-only: Playwright run of the updated spec; live lookup against store-api.
+
+- Host evidence (run 11, orchestrator): scoped gate at `141b1dd` (log `logs/host-gate-system-scoped-141b1dd.log`): lint clean, vitest 54 files 406 passed / 1 skipped, build OK, Playwright `publishable-keys.spec.js` + `ui-defaults.spec.js` 4/4 (desktop + mobile), repeated 3x: 12/12. Run 11 merged: `main` = `sandbox/main` = `141b1dd`. The picker spec change has now run on the host.
