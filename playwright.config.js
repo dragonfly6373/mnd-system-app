@@ -4,7 +4,8 @@ import { defineConfig, devices } from '@playwright/test';
 // so no backend is needed (stubs arrive with SYS-005). Unit tests stay in Vitest (`npm test`).
 const PORT = 5299; // not Vite's default, so a running `npm run dev` is never reused
 // A second dev server WITH an (entirely stubbed) OIDC issuer, for the redirect sign-in and the end-session specs
-// (e2e/oidc-*.spec.js). The issuer host never resolves: the specs answer every request to it in the browser.
+// (e2e/oidc-*.spec.js). The issuer host never resolves: the specs answer every request to it in the browser. This server
+// also has the IAM cutover switch on (identity from /system/iam/me, the MFA setup screen on /api/auth/mfa/**).
 const OIDC_PORT = 5298;
 const OIDC_SPECS = '**/oidc-*.spec.js';
 
@@ -33,7 +34,7 @@ export default defineConfig({
       command: `npx vite --port ${OIDC_PORT} --strictPort`,
       url: `http://localhost:${OIDC_PORT}`,
       reuseExistingServer: !process.env.CI,
-      env: { VITE_API_BASE_URL: '/api', VITE_OIDC_ISSUER: 'https://iam.e2e.test', VITE_OIDC_CLIENT_ID: 'system-web' },
+      env: { VITE_API_BASE_URL: '/api', VITE_OIDC_ISSUER: 'https://iam.e2e.test', VITE_OIDC_CLIENT_ID: 'system-web', VITE_IAM_ROUTES_LIVE: 'true' },
     },
   ],
 });

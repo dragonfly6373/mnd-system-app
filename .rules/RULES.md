@@ -269,6 +269,7 @@ The shared layer lives in `src/common/` (SYS-004). Features build on it and must
 - **What a call returns:** the client unwraps the envelope to `{ data, meta }`; every failure rejects with `ApiRequestError`.
 - **Never send secrets from the browser:** the client refuses `sk_…` bearer tokens and secret-key headers (the draft's `X-System-Api-Key` header is rejected).
 - **Authentication:** OIDC authorization code + PKCE against mnd-iam-api (`oidc-client-ts`), then the session established as in admin TASK-004/TASK-020. The session store holds the bearer token **in memory**; an explicit `Authorization` header wins only for MFA/device challenge steps owned by `iam`.
+- **A 401 that is the answer, not a dead session:** pass `{ localUnauthorized: true }` to a call whose 401 means a wrong one-time code (the MFA setup routes, `features/iam/api/mfa-api.js`): the client then neither renews the session nor retries (a retry would spend another attempt).
 - **One-time secrets:** show them with `OneTimeSecretDialog` (held in component state, cleared in `onConfirm`, never in a query cache or storage).
 - **Step-up (ADR-029):** guarded mutation → `useStepUp().withStepUp((headers) => api.put(path, body, { headers }), { action, targetRef })`; retries once with `X-Step-Up-Token` only after `403 STEP_UP_REQUIRED`; rejects with `StepUpCancelledError` on cancel. Never spend a proof on a no-op.
 - **Base URL:** `VITE_API_BASE_URL` (default `/api`). Dev: Vite proxies `/api/*` to `API_PROXY_TARGET` (default `http://localhost:8081`), stripping `/api`. No other base URL (§1).

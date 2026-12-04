@@ -126,6 +126,15 @@ describe('createHttpClient: failures', () => {
     expect(onUnauthorized).toHaveBeenCalledWith(error, { accessToken: 'session-1', retryable: true, retried: false });
   });
 
+  it('401 with localUnauthorized: rejects as unauthorized, never tells the session flow and never retries', async () => {
+    const onUnauthorized = vi.fn(async () => true);
+    const { client, fetchImpl } = setup({ onUnauthorized, token: 'session-1', response: failure(401, [{ code: 'UNAUTHORIZED', message: 'MFA verification failed' }]) });
+    const error = await rejection(client.post('/auth/mfa/enrollment/confirmation', { code: '1' }, { localUnauthorized: true }));
+    expect(error).toMatchObject({ kind: ErrorKind.UNAUTHORIZED, status: 401 });
+    expect(onUnauthorized).not.toHaveBeenCalled();
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
   it('403: forbidden kind, notifies onForbidden with method and path, and does not trigger the 401 session flow', async () => {
     const onUnauthorized = vi.fn();
     const onForbidden = vi.fn();

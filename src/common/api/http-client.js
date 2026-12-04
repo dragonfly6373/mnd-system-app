@@ -63,7 +63,7 @@ export function createHttpClient({
     return attempt(method, path, options, false);
   }
 
-  async function attempt(method, path, { query, body, headers, signal, binary = false, text = false } = {}, isRetry = false) {
+  async function attempt(method, path, { query, body, headers, signal, binary = false, text = false, localUnauthorized = false } = {}, isRetry = false) {
     // Programming errors (bad path, secret credential) throw before the network `try`, so they are never
     // mislabelled as network failures (which the query layer would retry).
     const url = buildUrl(baseUrl, path, query);
@@ -127,14 +127,16 @@ export function createHttpClient({
       errors: envelope?.errors ?? [],
       requestId,
     });
+    // `localUnauthorized`: for a route whose 401 is the answer to the request itself (a wrong one-time code), not a dead
+    // session: the session flow is not told and nothing is retried (a retry would spend another attempt).
     // The token that was sent lets the session ignore a late 401 from an older session or a challenge step, renew once,
     // and ask for ONE retry with the then-current token (never for a step-up proof, which is single use).
-    if (error.kind === ErrorKind.UNAUTHORIZED) {
+    if (error.kind === ErrorKind.UNAUTHORIZED && !localUnauthorized) {
       const retryable = !isRetry && !explicitAuth && !requestHeaders.has('X-Step-Up-Token') && !signal?.aborted;
       const verdict = await onUnauthorized?.(error, { accessToken: token || null, retryable, retried: isRetry });
       if (verdict === true && retryable) {
         const next = await getAccessToken();
-        if (next && next !== token) return attempt(method, path, { query, body, headers, signal, binary, text }, true);
+        if (next && next !== token) return attempt(method, path, { query, body, headers, signal, binary, text, localUnauthorized }, true);
       }
     }
     if (error.kind === ErrorKind.FORBIDDEN) onForbidden?.(error, { method, path });
