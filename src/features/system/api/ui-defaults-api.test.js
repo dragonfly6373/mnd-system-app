@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createHttpClient } from '@common/api/http-client.js';
 import { createStubBackend, ok } from '@common/testing/stub-backend.js';
-import { deleteSystemDefault, fetchEffectiveConfiguration, saveSystemDefault } from './ui-defaults-api.js';
+import { deleteSystemDefault, fetchEffectiveConfiguration, listSystemDefaults, saveSystemDefault } from './ui-defaults-api.js';
 
 const view = { key: 'z', name: null, source: 'system', configuration: { a: 1 }, updatedAt: '2026-12-04T08:00:00Z' };
 const make = (handlers) => {
@@ -33,5 +33,18 @@ describe('ui defaults api', () => {
     await fetchEffectiveConfiguration(client, { kind: 'view', key: 'orders', name: '' });
     await saveSystemDefault(client, { kind: 'view', key: 'orders', name: 'compact' }, {});
     expect(urls).toEqual(['GET ?name=compact', 'GET ', 'PUT ?name=compact']);
+  });
+
+  it('lists the zones and the entity/name pairs that have a default, normalised', async () => {
+    const { stub, client } = make({
+      'GET /system/ui/layouts/defaults': ok([{ zone: 'orders.list', updatedAt: 'T1' }]),
+      'GET /system/ui/views/defaults': ok([{ entity: 'orders', name: 'default', updatedAt: 'T2' }, { entity: 'orders', name: 'compact', updatedAt: 'T3' }]),
+    });
+    expect(await listSystemDefaults(client, 'layout')).toEqual([{ key: 'orders.list', name: null, updatedAt: 'T1' }]);
+    expect(await listSystemDefaults(client, 'view')).toEqual([
+      { key: 'orders', name: 'default', updatedAt: 'T2' },
+      { key: 'orders', name: 'compact', updatedAt: 'T3' },
+    ]);
+    expect(stub.calls).toEqual(['GET /system/ui/layouts/defaults', 'GET /system/ui/views/defaults']);
   });
 });

@@ -6,12 +6,14 @@ import { PLATFORM_PERMISSIONS } from '@common/testing/platform-permissions.js';
 import { renderApp } from '../testing/render-app.jsx';
 
 const LAYOUT = 'GET /system/ui/layouts/orders.list';
+const LAYOUT_LIST = 'GET /system/ui/layouts/defaults';
+const VIEW_LIST = 'GET /system/ui/views/defaults';
 const SAVE = 'PUT /system/ui/layouts/orders.list/default';
 const REMOVE = 'DELETE /system/ui/layouts/orders.list/default';
 const view = (over = {}) => ({ key: 'orders.list', name: null, source: 'system', configuration: { columns: ['id'] }, updatedAt: '2026-12-04T08:00:00Z', ...over });
 
 async function open(handlers = {}) {
-  const rendered = renderApp({ path: '/ui-defaults', handlers });
+  const rendered = renderApp({ path: '/ui-defaults', handlers: { [LAYOUT_LIST]: ok([]), [VIEW_LIST]: ok([]), ...handlers } });
   await screen.findByRole('heading', { level: 1, name: 'UI defaults' });
   return rendered;
 }
@@ -29,7 +31,7 @@ describe('UI defaults screen (SYS-016)', () => {
     await load();
     expect((await editor()).value).toContain('"columns"');
     expect(screen.getByText('System default')).toBeTruthy();
-    expect(stub.calls).toEqual(['GET /iam/me', LAYOUT]);
+    expect(stub.calls).toEqual(['GET /iam/me', LAYOUT_LIST, LAYOUT]);
     expect(await axeViolations(container)).toEqual([]);
   });
 
@@ -37,7 +39,7 @@ describe('UI defaults screen (SYS-016)', () => {
     const { stub } = await open();
     await load('bad name');
     expect(await screen.findByText(/must be 1 to 100 letters/)).toBeTruthy();
-    expect(stub.calls).toEqual(['GET /iam/me']);
+    expect(stub.calls).toEqual(['GET /iam/me', LAYOUT_LIST]);
   });
 
   it('saves only after the confirmation, sends { configuration }, and claims success only after the server answers', async () => {
@@ -117,5 +119,73 @@ describe('UI defaults screen (SYS-016)', () => {
     const { stub } = renderApp({ path: '/ui-defaults', me: { platformPermissions: PLATFORM_PERMISSIONS.filter((c) => c !== 'platform.ui.defaults.manage') } });
     expect(await screen.findByRole('heading', { level: 2, name: "You don't have access to this page" })).toBeTruthy();
     expect(stub.calls).toEqual(['GET /iam/me']);
+  });
+
+  describe('existing defaults (SR-07)', () => {
+    it('lists the zones with a default and updatedAt, and opens one without typing', async () => {
+      const { stub, container } = await open({
+        [LAYOUT_LIST]: ok([{ zone: 'orders.list', updatedAt: '2026-12-03T09:00:00Z' }, { zone: 'products.list', updatedAt: '2026-12-02T09:00:00Z' }]),
+        [LAYOUT]: ok(view()),
+      });
+      const table = await screen.findByRole('table', { name: 'System defaults by zone' });
+      expect(await within(table).findByText('products.list')).toBeTruthy();
+      expect(within(table).getAllByRole('row')).toHaveLength(3);
+      expect(await axeViolations(container)).toEqual([]);
+      fireEvent.click(within(table).getByRole('button', { name: 'Open orders.list' }));
+      expect((await editor()).value).toContain('"columns"');
+      expect(screen.getByLabelText(/^Zone/).value).toBe('orders.list');
+      expect(stub.calls).toEqual(['GET /iam/me', LAYOUT_LIST, LAYOUT]);
+    });
+
+    it('lists views by entity and name and opens one with its name as the query', async () => {
+      const seen = [];
+      await open({
+        [VIEW_LIST]: ok([{ entity: 'orders', name: 'default', updatedAt: '2026-12-03T09:00:00Z' }, { entity: 'orders', name: 'compact', updatedAt: '2026-12-03T10:00:00Z' }]),
+        'GET /system/ui/views/orders': (request) => { seen.push(new URL(request.url).search); return ok(view({ key: 'orders', name: 'compact' })); },
+      });
+      fireEvent.click(await screen.findByLabelText(/^View/));
+      const table = await screen.findByRole('table', { name: 'System defaults by entity and view name' });
+      expect(within(table).getAllByRole('row')).toHaveLength(3);
+      fireEvent.click(within(table).getByRole('button', { name: 'Open orders compact' }));
+      await waitFor(() => expect(seen).toEqual(['?name=compact']));
+      expect(screen.getByLabelText('View name').value).toBe('compact');
+    });
+
+    it('says so when there are none, and shows a failed list with a retry that leaves typing available', async () => {
+      let calls = 0;
+      await open({ [LAYOUT_LIST]: () => { calls += 1; return calls === 1 ? fail(429, 'RATE_LIMITED', 'slow down') : ok([]); } });
+      expect(await screen.findByText(/Too many requests/)).toBeTruthy();
+      expect(screen.getByLabelText(/^Zone/)).toBeTruthy();
+      fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+      expect(await screen.findByText('No zone has a system default yet.')).toBeTruthy();
+    });
+
+    it('refuses "defaults" as a zone or entity name without a request, but allows it as a view name', async () => {
+      const { stub } = await open();
+      await load('defaults');
+      expect(await screen.findByText(/"defaults" is reserved by the platform and cannot be used as a zone name/)).toBeTruthy();
+      expect(stub.calls).toEqual(['GET /iam/me', LAYOUT_LIST]);
+      fireEvent.click(screen.getByLabelText(/^View/));
+      fireEvent.change(screen.getByLabelText(/^Entity/), { target: { value: 'orders' } });
+      fireEvent.change(screen.getByLabelText('View name'), { target: { value: 'defaults' } });
+      stub.on('GET /system/ui/views/orders', ok(view({ key: 'orders' })));
+      fireEvent.click(screen.getByRole('button', { name: 'Load' }));
+      await waitFor(() => expect(stub.calls).toContain('GET /system/ui/views/orders'));
+    });
+
+    it('refreshes the list after a save', async () => {
+      let listCalls = 0;
+      await open({
+        [LAYOUT_LIST]: () => { listCalls += 1; return ok(listCalls === 1 ? [] : [{ zone: 'orders.list', updatedAt: '2026-12-04T10:00:00Z' }]); },
+        [LAYOUT]: ok(view({ source: 'none', configuration: null, updatedAt: null })),
+        [SAVE]: ok(view()),
+      });
+      await load();
+      fireEvent.change(await editor(), { target: { value: '{"columns":["id"]}' } });
+      fireEvent.click(await screen.findByRole('button', { name: 'Save as system default' }));
+      fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Save as system default' }));
+      expect(await screen.findByRole('button', { name: 'Open orders.list' })).toBeTruthy();
+      expect(listCalls).toBe(2);
+    });
   });
 });

@@ -5,10 +5,17 @@ export const MAX_CONFIGURATION_BYTES = 64 * 1024;
 
 export const TargetKind = Object.freeze({ LAYOUT: 'layout', VIEW: 'view' });
 
-/** @returns {string|null} the problem, or null */
-export function validateKey(value, what) {
+/** Store ASSUMPTION (ADR-092 D1): a zone or entity named exactly this is refused on write (it is a route segment of the list). */
+export const RESERVED_KEY = 'defaults';
+
+/**
+ * @param {{ reserved?: boolean }} [options]  true for a zone or entity name (not a view name): `defaults` is reserved
+ * @returns {string|null} the problem, or null
+ */
+export function validateKey(value, what, { reserved = false } = {}) {
   const text = (value ?? '').trim();
   if (!text) return `Enter the ${what}.`;
+  if (reserved && text === RESERVED_KEY) return `"${RESERVED_KEY}" is reserved by the platform and cannot be used as a ${what} name. Choose another name.`;
   if (!UI_KEY_PATTERN.test(text)) return `The ${what} must be 1 to 100 letters, digits, or . _ : - and start with a letter or digit.`;
   return null;
 }

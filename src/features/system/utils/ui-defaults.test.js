@@ -10,6 +10,15 @@ describe('ui defaults input rules', () => {
     expect(validateKey('x'.repeat(100), 'zone')).toBeNull();
   });
 
+  it('refuses the reserved name defaults for a zone or entity only', () => {
+    expect(validateKey('defaults', 'zone', { reserved: true })).toMatch(/"defaults" is reserved/);
+    expect(validateKey(' defaults ', 'entity', { reserved: true })).toMatch(/reserved/);
+    expect(validateKey('Defaults', 'zone', { reserved: true })).toBeNull();
+    expect(validateKey('defaults.list', 'zone', { reserved: true })).toBeNull();
+    expect(validateKey('defaults', 'zone')).toBeNull();
+    expect(validateViewName('defaults')).toBeNull();
+  });
+
   it('a view name is optional', () => {
     expect(validateViewName('')).toBeNull();
     expect(validateViewName('compact')).toBeNull();

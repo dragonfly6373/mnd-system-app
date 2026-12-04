@@ -1,6 +1,6 @@
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useApiClient } from '@common/api/ApiClientProvider.jsx';
-import { deleteSystemDefault, fetchEffectiveConfiguration, saveSystemDefault, targetKey } from '../api/ui-defaults-api.js';
+import { deleteSystemDefault, fetchEffectiveConfiguration, listSystemDefaults, saveSystemDefault, targetKey, uiDefaultsKeys } from '../api/ui-defaults-api.js';
 
 /** Reads the caller's effective configuration for a typed zone or entity. `target` null = nothing asked yet. Always read fresh. */
 export function useEffectiveConfiguration(target) {
@@ -20,7 +20,20 @@ export function useEffectiveConfiguration(target) {
  */
 export function useSystemDefaultMutations(target) {
   const api = useApiClient();
-  const save = useMutation({ mutationFn: (configuration) => saveSystemDefault(api, target, configuration) });
-  const remove = useMutation({ mutationFn: () => deleteSystemDefault(api, target) });
+  const queryClient = useQueryClient();
+  // The list of existing defaults changes with a save or a removal (a different query from the effective read, so no clash).
+  const refreshList = () => queryClient.invalidateQueries({ queryKey: uiDefaultsKeys.lists() });
+  const save = useMutation({ mutationFn: (configuration) => saveSystemDefault(api, target, configuration), onSuccess: refreshList });
+  const remove = useMutation({ mutationFn: () => deleteSystemDefault(api, target), onSuccess: refreshList });
   return { save, remove };
+}
+
+/** The zones or entities that have a system default (SR-07), for the chosen kind. Always read fresh. */
+export function useSystemDefaultsList(kind) {
+  const api = useApiClient();
+  return useQuery({
+    queryKey: uiDefaultsKeys.list({ kind }),
+    queryFn: ({ signal }) => listSystemDefaults(api, kind, { signal }),
+    staleTime: 0,
+  });
 }

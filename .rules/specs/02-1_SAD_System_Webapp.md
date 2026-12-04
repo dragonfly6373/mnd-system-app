@@ -72,7 +72,7 @@ ANSWERED (SR-03, store ADR-090, `input/STORE-ANSWER-2026-12-04-event-outbox-oper
 ## 10. Domain: platform configuration and moderation
 | Screen | Backend | Status |
 | --- | --- | --- |
-| System default layouts / views (list zone/entity, write default, delete default) | `GET/PUT/DELETE /system/ui/layouts/{zone}/default`, `/system/ui/views/{entity}/default` (`platform.ui.defaults.manage`; audit `ui.layout_default_saved`); reading a zone's default is the caller's own read `GET /system/ui/layouts/{zone}` (`source: system`) | REAL for read/write by known zone/entity name; **NEEDS SR-07 (filed 2026-12-04)** for listing which zones/entities have a default (no list route) |
+| System default layouts / views (list zone/entity, write default, delete default) | `GET/PUT/DELETE /system/ui/layouts/{zone}/default`, `/system/ui/views/{entity}/default` (`platform.ui.defaults.manage`; audit `ui.layout_default_saved`); the list of existing defaults is `GET /system/ui/{layouts,views}/defaults` (SR-07 answered, built run 11); reading a zone's default is the caller's own read `GET /system/ui/layouts/{zone}` (`source: system`) | REAL for read/write by known zone/entity name; **NEEDS SR-07 (filed 2026-12-04)** for listing which zones/entities have a default (no list route) |
 | Chat reports queue, detail with transcript, resolve (`dismissed` / `actioned` + note; `409 alreadyResolved`) | `GET /system/chat-reports?status&page&limit`, `GET …/{reportId}`, `POST …/{reportId}/resolve` (`platform.chat.moderate`) | REAL; ADMIN (user decision 2026-12-04 (follow-up 8)) |
 
 ## 11. Domain: security and IAM administration

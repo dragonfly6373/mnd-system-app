@@ -1,4 +1,4 @@
-// UI defaults (SYS-016) at desktop and phone width: load a typed zone, save it as the system default after the
+// UI defaults (SYS-016) at desktop and phone width: open a listed zone (SR-07) and a typed one, save it as the system default after the
 // confirmation, then remove it. Open the page before signing in; never goto or reload afterwards.
 import { axeViolations, expect, meResponse, noSidewaysScroll, ok, signInWithDevToken, test } from './support/backend.js';
 
@@ -16,6 +16,7 @@ async function insideViewport(page, locator, what) {
 test('ui defaults: load a zone, save the system default, remove it', async ({ page, backend, foreignRequests }, testInfo) => {
   let saved;
   backend.on('GET /iam/me', ok(meResponse()));
+  backend.on('GET /system/ui/layouts/defaults', ok([{ zone: 'orders.list', updatedAt: '2026-12-04T08:00:00Z' }]));
   backend.on('GET /system/ui/layouts/orders.list', ok(view));
   backend.on('PUT /system/ui/layouts/orders.list/default', (request) => { saved = JSON.parse(request.postData()); return ok(view); });
   backend.on('DELETE /system/ui/layouts/orders.list/default', ok(null));
@@ -23,8 +24,11 @@ test('ui defaults: load a zone, save the system default, remove it', async ({ pa
   await signInWithDevToken(page);
 
   await expect(page.getByRole('heading', { level: 1, name: 'UI defaults' })).toBeVisible();
-  await page.getByRole('textbox', { name: 'Zone (required)', exact: true }).fill('orders.list');
-  await page.getByRole('button', { name: 'Load', exact: true }).click();
+  const open = page.getByRole('button', { name: 'Open orders.list', exact: true });
+  await expect(open).toBeVisible();
+  await insideViewport(page, open, 'the open button of the listed zone');
+  await open.click();
+  await expect(page.getByRole('textbox', { name: 'Zone (required)', exact: true })).toHaveValue('orders.list');
   const field = page.getByLabel('Configuration (JSON object)');
   await expect(field).toHaveValue(/columns/);
   await noSidewaysScroll(page);
@@ -47,6 +51,7 @@ test('ui defaults: load a zone, save the system default, remove it', async ({ pa
   await insideViewport(page, removeConfirm, 'the remove confirm button');
   await removeConfirm.click();
   await expect(page.getByText('System default removed')).toBeVisible();
-  expect(backend.calls).toEqual(['GET /iam/me', 'GET /system/ui/layouts/orders.list', 'PUT /system/ui/layouts/orders.list/default', 'DELETE /system/ui/layouts/orders.list/default']);
+  // The list of defaults reloads after each write (timing of those reads is not part of this check).
+  expect(backend.calls.filter((call, index) => call !== 'GET /system/ui/layouts/defaults' || index === 1)).toEqual(['GET /iam/me', 'GET /system/ui/layouts/defaults', 'GET /system/ui/layouts/orders.list', 'PUT /system/ui/layouts/orders.list/default', 'DELETE /system/ui/layouts/orders.list/default']);
   expect(foreignRequests).toEqual([]);
 });

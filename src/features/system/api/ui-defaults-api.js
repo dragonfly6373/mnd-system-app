@@ -3,7 +3,10 @@
 //   PUT    /system/ui/layouts/{zone}/default    write the system default  (platform.ui.defaults.manage)
 //   DELETE /system/ui/layouts/{zone}/default    remove it                  (idempotent)
 //   same for /system/ui/views/{entity}[/default]?name=  (an empty name is the backend's "default" view)
-// No route lists which zones or entities have a default (SR-07), so the person types the name.
+//   GET    /system/ui/layouts/defaults          zones that have a system default   -> [{ zone, updatedAt }]   (SR-07)
+//   GET    /system/ui/views/defaults            entities/names that have one       -> [{ entity, name, updatedAt }]
+// The two list routes need platform.ui.defaults.manage, answer a plain array (no meta, at most 500) and never carry a body.
+// `defaults` is a reserved zone/entity name (store ASSUMPTION, ADR-092 D1).
 import { createQueryKeys } from '@common/query/query-keys.js';
 import { TargetKind } from '../utils/ui-defaults.js';
 
@@ -35,4 +38,18 @@ export async function saveSystemDefault(client, target, configuration) {
 export async function deleteSystemDefault(client, target) {
   const { path, query } = route(target, { suffix: '/default' });
   await client.delete(path, { query });
+}
+
+/**
+ * The zones (layouts) or entities (views) that have a system default, normalised to { key, name, updatedAt }
+ * (`name` is null for a layout).
+ * @returns {Promise<Array<{ key: string, name: string|null, updatedAt: string }>>}
+ */
+export async function listSystemDefaults(client, kind, { signal } = {}) {
+  if (kind === TargetKind.LAYOUT) {
+    const { data } = await client.get('/system/ui/layouts/defaults', { signal });
+    return data.map((row) => ({ key: row.zone, name: null, updatedAt: row.updatedAt }));
+  }
+  const { data } = await client.get('/system/ui/views/defaults', { signal });
+  return data.map((row) => ({ key: row.entity, name: row.name, updatedAt: row.updatedAt }));
 }
