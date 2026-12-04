@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { matchRoutes } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { PLATFORM_PERMISSIONS } from '@common/testing/platform-permissions.js';
-import { allRoutes, Layout, navigationFor, protectedRoutes, publicRoutes } from './route-table.js';
+import { allRoutes, buildProtectedRoutes, Layout, navigationFor, protectedRoutes, publicRoutes } from './route-table.js';
 import { breadcrumbsFor } from './breadcrumbs.js';
 import { buildRoutes } from './router.jsx';
 
@@ -72,6 +72,36 @@ describe('route table', () => {
   it('navigation icons exist in the icon set', () => {
     const icons = readFileSync('src/styles/icons.scss', 'utf8');
     for (const entry of protectedRoutes.filter((r) => r.icon)) expect(icons, entry.path).toContain(`"${entry.icon}"`);
+  });
+});
+
+describe('cutover switch (D5, iamRoutesLive)', () => {
+  const IAM_ONLY = ['/security/mfa-reset', '/security/clients'];
+  const find = (routes, path) => routes.find((r) => r.path === path);
+
+  it('off: IAM-only routes are unavailable with the cutover reason', () => {
+    const off = buildProtectedRoutes(false);
+    for (const path of IAM_ONLY) {
+      expect(find(off, path).unavailable.request, path).toBe('SYS-021/SYS-022 [CUTOVER]');
+      expect(find(off, path).unavailable.reason, path).toContain('/api/system/iam/**');
+    }
+  });
+
+  it('on: IAM-only routes are available; every other route keeps its own state', () => {
+    const on = buildProtectedRoutes(true);
+    const off = buildProtectedRoutes(false);
+    for (const path of IAM_ONLY) expect(find(on, path).unavailable, path).toBeNull();
+    for (const entry of off.filter((r) => !IAM_ONLY.includes(r.path))) expect(find(on, entry.path).unavailable, entry.path).toEqual(entry.unavailable);
+  });
+
+  it('navigation lists the IAM-only routes only when the switch is on', () => {
+    const paths = (routes) => navigationFor(() => 'allowed', undefined, routes).flatMap((s) => s.items.map((i) => i.path));
+    expect(paths(buildProtectedRoutes(false))).toEqual(['/', '/ui-defaults', '/security/publishable-keys']);
+    expect(paths(buildProtectedRoutes(true))).toEqual(['/', '/ui-defaults', '/security/publishable-keys', ...IAM_ONLY]);
+  });
+
+  it('the exported table follows the build-time switch (off in tests)', () => {
+    expect(protectedRoutes.filter((r) => r.unavailable).map((r) => r.path)).toEqual(expect.arrayContaining(IAM_ONLY));
   });
 });
 

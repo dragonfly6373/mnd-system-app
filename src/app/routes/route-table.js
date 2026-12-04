@@ -7,6 +7,7 @@
 //
 // Access rules use backend permission codes (never role names). A rule naming a code that is not in the IAM
 // permission list fails route-table.test.js (typo guard).
+import { iamRoutesLive } from '@common/config/env.js';
 import { Access, IAM_PATHS } from '@features/iam';
 
 export const Layout = Object.freeze({ PUBLIC: 'public', OPERATIONAL: 'operational' });
@@ -25,8 +26,18 @@ export const publicRoutes = Object.freeze([
 
 const CUTOVER = (what) => planned(`${what} is served by the identity service and becomes reachable after the identity cutover, when the gateway routes /api/system/iam/** there.`, 'SYS-021/SYS-022 [CUTOVER]');
 
-/** Protected routes. `nav` = the navigation section; null = not listed (states, detail pages). */
-export const protectedRoutes = Object.freeze([
+/**
+ * The cutover switch (user decision 2026-12-04 (D5)): an IAM-only route is `unavailable` until `VITE_IAM_ROUTES_LIVE=true`.
+ * Every IAM-only route uses this one helper. When the switch is on but the screen is not built, router.jsx renders the
+ * "planned" state, never a broken page.
+ */
+const iamOnly = (live, what) => (live ? null : CUTOVER(what));
+
+/**
+ * Protected routes. `nav` = the navigation section; null = not listed (states, detail pages).
+ * @param {boolean} live whether the IAM routes are reachable (`iamRoutesLive()`); a parameter so tests cover both states
+ */
+export const buildProtectedRoutes = (live) => Object.freeze([
   op('/', 'Platform home', Access.SESSION, { icon: 'view-dashboard-outline', nav: 'Overview' }),
   op(IAM_PATHS.accessDenied, 'Access denied', Access.SESSION),
   op(IAM_PATHS.enrollMfa, 'Multi-factor authentication', Access.SESSION),
@@ -45,12 +56,12 @@ export const protectedRoutes = Object.freeze([
   op('/security/mfa-reset', 'MFA reset', Access.platform('platform.iam.mfa.reset'), {
     icon: 'account-key-outline',
     nav: 'Security',
-    unavailable: CUTOVER('Administrative MFA reset'),
+    unavailable: iamOnly(live, 'Administrative MFA reset'),
   }),
   op('/security/clients', 'Client provisioning', Access.platform('platform.iam.clients.manage'), {
     icon: 'application-cog-outline',
     nav: 'Security',
-    unavailable: CUTOVER('Machine client provisioning'),
+    unavailable: iamOnly(live, 'Machine client provisioning'),
   }),
   op('/security/identities', 'Identity lookup', Access.SESSION, {
     icon: 'account-search-outline',
@@ -59,6 +70,8 @@ export const protectedRoutes = Object.freeze([
   }),
 ]);
 
+export const protectedRoutes = buildProtectedRoutes(iamRoutesLive());
+
 export const allRoutes = Object.freeze([...publicRoutes, ...protectedRoutes]);
 
 /**
@@ -66,10 +79,11 @@ export const allRoutes = Object.freeze([...publicRoutes, ...protectedRoutes]);
  * 'unverified' ones are listed (grants are unknown only while GET /iam/me loads or after it failed).
  * @param {(rule: object) => 'allowed'|'unverified'|'denied'} evaluate
  * @param {string} [layout] limit to one layout
+ * @param {readonly object[]} [routes] defaults to the table built from the build-time switch
  */
-export function navigationFor(evaluate, layout) {
+export function navigationFor(evaluate, layout, routes = protectedRoutes) {
   const sections = new Map();
-  for (const entry of protectedRoutes) {
+  for (const entry of routes) {
     if (!entry.nav || entry.unavailable || (layout && entry.layout !== layout)) continue;
     if (evaluate(entry.access) === 'denied') continue;
     if (!sections.has(entry.nav)) sections.set(entry.nav, []);

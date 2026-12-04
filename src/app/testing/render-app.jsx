@@ -4,6 +4,7 @@ import { vi } from 'vitest';
 import { createMemoryRouter } from 'react-router';
 import { createStubBackend, dashboardSummaryResponse, meResponse, ok, text } from '@common/testing/stub-backend.js';
 import App from '../App.jsx';
+import { buildProtectedRoutes } from '../routes/route-table.js';
 import { buildRoutes } from '../routes/router.jsx';
 import { createAppServices } from '../services.js';
 
@@ -30,9 +31,10 @@ export function fakeIssuer({ returnTo = '/', expiresInMs = 900_000 } = {}) {
  * @param {boolean} [options.signedIn]  start from the issuer callback so a session exists
  * @param {object} [options.me]  options for meResponse(); also stubs GET /iam/me unless handlers has it
  * @param {number} [options.expiresInMs]
+ * @param {boolean} [options.iamLive]  build the route table with the IAM cutover switch on (default: the build-time value)
  * @param {ReturnType<typeof fakeIssuer>} [options.tokenSource]  replaces the fake issuer
  */
-export function renderApp({ handlers = {}, path = '/', signedIn = true, me, expiresInMs, tokenSource: provided } = {}) {
+export function renderApp({ handlers = {}, path = '/', signedIn = true, me, expiresInMs, tokenSource: provided, iamLive } = {}) {
   const entry = signedIn ? '/auth/callback?code=c&state=s' : path;
   globalThis.history.replaceState(null, '', entry);
   const stub = createStubBackend({ ...(signedIn && !handlers['GET /iam/me'] ? { 'GET /iam/me': ok(meResponse(me)) } : {}),
@@ -43,7 +45,7 @@ export function renderApp({ handlers = {}, path = '/', signedIn = true, me, expi
   });
   const tokenSource = provided ?? fakeIssuer({ returnTo: path, expiresInMs });
   const services = createAppServices({ env: { VITE_API_BASE_URL: '/api' }, fetchImpl: stub.fetchImpl, tokenSource });
-  const router = createMemoryRouter(buildRoutes(), { initialEntries: [entry] });
+  const router = createMemoryRouter(iamLive === undefined ? buildRoutes() : buildRoutes(buildProtectedRoutes(iamLive)), { initialEntries: [entry] });
   const view = render(<App services={services} router={router} />);
   const visible = Object.create(stub, { calls: { get: () => stub.calls.filter((call) => call !== "GET /health") }, allCalls: { get: () => stub.calls } });
   return { stub: visible, services, tokenSource, router, ...view };

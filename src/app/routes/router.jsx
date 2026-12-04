@@ -30,9 +30,12 @@ const pageComponents = {
   [IAM_PATHS.enrollMfa]: EnrollMfaPage,
 };
 
+// A route that is reachable (its switch is on) but whose screen is not built yet shows this, not a blank or broken page.
+const PLANNED_SCREEN = Object.freeze({ reason: 'This screen is planned and not built yet.', request: 'planned task (see the roadmap)' });
+
 function toChild(entry) {
   const Page = entry.unavailable ? null : pageComponents[entry.path];
-  const body = entry.unavailable ? <UnavailablePage route={entry} /> : Page ? <Page /> : <UnavailablePage route={{ unavailable: { reason: 'This page is not built yet.', request: 'planned task' } }} />;
+  const body = entry.unavailable ? <UnavailablePage route={entry} /> : Page ? <Page /> : <UnavailablePage route={{ unavailable: PLANNED_SCREEN }} />;
   return {
     path: entry.path === '/' ? undefined : entry.path.slice(1),
     index: entry.path === '/' ? true : undefined,
@@ -46,7 +49,7 @@ function toChild(entry) {
 }
 
 /** The route tree. Exported so tests can build a memory router from the same definition. */
-export function buildRoutes() {
+export function buildRoutes(routeList = protectedRoutes) {
   return [
     {
       element: <Outlet />,
@@ -64,7 +67,7 @@ export function buildRoutes() {
                   // Pathless boundary: a failing page renders its error inside the shell, so navigation stays usable.
                   errorElement: <RouteErrorPage />,
                   children: [
-                    ...protectedRoutes.map(toChild),
+                    ...routeList.map(toChild),
                     { path: '*', element: <NotFoundPage />, handle: { title: 'Page not found' } },
                   ],
                 },
