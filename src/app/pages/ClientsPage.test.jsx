@@ -3,10 +3,8 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axeViolations } from '@common/testing/a11y.js';
 import { fail, json, ok } from '@common/testing/stub-backend.js';
-import { PLATFORM_PERMISSIONS } from '@common/testing/platform-permissions.js';
 import { renderApp } from '../testing/render-app.jsx';
 
-const ME = 'GET /system/iam/me';
 const SERVICE = 'POST /system/iam/clients/service';
 const MINI = 'POST /system/iam/clients/mini-app';
 const ROTATE = 'POST /system/iam/clients/store-api/secret';
@@ -17,7 +15,7 @@ const proofFor = (targetRef) => ok({ stepUpToken: 'proof-1', action: 'PLATFORM_R
 const dialog = (name) => screen.findByRole('dialog', { name });
 
 async function open(handlers = {}, options = {}) {
-  const rendered = renderApp({ path: '/security/clients', iamLive: true, handlers: { [ME]: ok({ authIdentityId: 'i1', userId: 'u1', email: 's@example.test', phoneVerified: true, mfaEnabled: true, platformPermissions: PLATFORM_PERMISSIONS, stores: [] }), ...handlers }, ...options });
+  const rendered = renderApp({ path: '/security/clients', iamLive: true, handlers, ...options });
   await screen.findByRole('heading', { level: 1, name: 'Client provisioning' });
   await screen.findByRole('button', { name: 'Register service client' });
   return rendered;
@@ -35,16 +33,16 @@ describe('Client provisioning screen (SYS-022)', () => {
 
   it('is stubbed (no screen, no request) while the IAM routes are not live', async () => {
     vi.stubEnv('VITE_IAM_ROUTES_LIVE', '');
-    const { stub } = renderApp({ path: '/security/clients', handlers: { 'GET /iam/me': ok({ authIdentityId: 'i1', userId: 'u1', email: 's@example.test', phoneVerified: true, mfaEnabled: true, platformPermissions: PLATFORM_PERMISSIONS, stores: [] }) } });
+    const { stub } = renderApp({ path: '/security/clients' });
     await screen.findByRole('heading', { level: 1, name: 'Client provisioning' });
     expect(screen.queryByRole('button', { name: 'Register service client' })).toBeNull();
     expect(stub.calls.filter((call) => call.includes('/clients'))).toEqual([]);
   });
 
   it('denies a person without the permission, with no client request', async () => {
-    const { stub } = renderApp({ path: '/security/clients', iamLive: true, handlers: { [ME]: ok({ authIdentityId: 'i1', userId: 'u1', email: 's@example.test', phoneVerified: true, mfaEnabled: true, platformPermissions: ['platform.ui.defaults.manage'], stores: [] }) } });
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Register service client' })).toBeNull());
-    await screen.findByRole('heading', { level: 1 });
+    const { stub } = renderApp({ path: '/security/clients', iamLive: true, me: { platformPermissions: ['platform.ui.defaults.manage'] } });
+    expect(await screen.findByRole('heading', { level: 2, name: "You don't have access to this page" })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Register service client' })).toBeNull();
     expect(stub.calls.filter((call) => call.includes('/clients'))).toEqual([]);
   });
 

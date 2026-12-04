@@ -12,7 +12,7 @@ import {
   SignInRoute,
 } from '@features/iam';
 import { OperationalLayout } from '../layouts/OperationalLayout.jsx';
-import { ClientsPage, PublishableKeysPage } from '@features/security';
+import { ClientsPage, MfaResetPage, PublishableKeysPage } from '@features/security';
 import { EventsPage, UiDefaultsPage } from '@features/system';
 import { HomePage } from '../pages/HomePage.jsx';
 import { NotFoundPage } from '../pages/NotFoundPage.jsx';
@@ -28,6 +28,7 @@ const pageComponents = {
   '/events': EventsPage,
   '/security/publishable-keys': PublishableKeysPage,
   '/security/clients': ClientsPage,
+  '/security/mfa-reset': MfaResetPage,
   [IAM_PATHS.accessDenied]: AccessDeniedPage,
   [IAM_PATHS.enrollMfa]: EnrollMfaPage,
 };

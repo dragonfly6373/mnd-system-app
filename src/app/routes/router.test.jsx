@@ -11,16 +11,7 @@ const sample = (path) => path.replace(/:\w+/g, 'x_1');
 const rulesNeedingCode = protectedRoutes.filter((r) => r.access.kind !== 'session');
 const codesOf = (rule) => (rule.kind === 'platform' ? rule.anyOf : (rule.rules ?? []).flatMap(codesOf));
 
-describe('cutover switch on, screen not built yet', () => {
-  it.each(['/security/mfa-reset'])('%s: a person with the code sees the planned state, not a broken page', async (path) => {
-    const { stub, container } = renderApp({ path, iamLive: true });
-    expect(await screen.findByRole('heading', { level: 2, name: 'Not available yet' })).toBeTruthy();
-    expect(screen.getByText('This screen is planned and not built yet.')).toBeTruthy();
-    expect(stub.calls).toEqual(['GET /iam/me']);
-    expect(stub.unexpected).toEqual([]);
-    expect(await axeViolations(container)).toEqual([]);
-  });
-
+describe('cutover switch on', () => {
   it('a person without the code is still denied', async () => {
     renderApp({ path: '/security/mfa-reset', iamLive: true, me: { platformPermissions: PLATFORM_PERMISSIONS.filter((c) => c !== 'platform.iam.mfa.reset') } });
     expect(await screen.findByText("You don't have access to this page")).toBeTruthy();

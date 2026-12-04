@@ -3,3 +3,4 @@
 export { PublishableKeysPage } from './pages/PublishableKeysPage.jsx';
 export { publishableKeyKeys } from './api/publishable-keys-api.js';
 export { ClientsPage } from './pages/ClientsPage.jsx';
+export { MfaResetPage } from './pages/MfaResetPage.jsx';
