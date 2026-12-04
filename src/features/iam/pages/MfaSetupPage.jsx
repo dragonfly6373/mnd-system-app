@@ -127,7 +127,7 @@ export function MfaSetupPage() {
     body = (
       <Card title={MFA_COPY.stepScan}>
         <p className="text-muted">{MFA_COPY.stepScanHelp}</p>
-        <QrSlot />
+        <QrSlot uri={uri} />
         <p>
           <span className="text-small text-muted">{MFA_COPY.secretLabel}</span><br />
           <code className="text-mono" aria-label={MFA_COPY.secretLabel}>{groupSecret(enrollment.secret)}</code>

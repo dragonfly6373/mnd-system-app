@@ -3,6 +3,9 @@ import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/re
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { axeViolations } from '@common/testing/a11y.js';
 import { fail, json, ok } from '@common/testing/stub-backend.js';
+// The encoder is mocked: the unit test checks what is handed to it and that the image is shown, not the matrix.
+const toDataURL = vi.hoisted(() => vi.fn(async () => 'data:image/png;base64,QR'));
+vi.mock('qrcode', () => ({ default: { toDataURL } }));
 import { renderApp } from '../testing/render-app.jsx';
 
 const ENROLL = 'POST /auth/mfa/enrollment';
@@ -56,7 +59,9 @@ describe('MFA setup screen (SYS-045)', () => {
 
     expect(screen.getByLabelText('Setup key').textContent).toBe('JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP');
     expect(screen.getByRole('link', { name: 'Open in authenticator app' }).getAttribute('href')).toBe(URI);
-    expect(screen.getByText(/QR code display is pending dependency approval/)).toBeTruthy();
+    const qr = await screen.findByRole('img', { name: 'QR code for the authenticator app setup' });
+    expect(qr.getAttribute('src')).toBe('data:image/png;base64,QR');
+    expect(toDataURL).toHaveBeenCalledWith(URI, expect.objectContaining({ errorCorrectionLevel: 'M' }));
     fireEvent.click(screen.getByRole('button', { name: 'Copy setup key' }));
     await waitFor(() => expect(navigator.clipboard.writeText).toHaveBeenCalledWith(SECRET));
     const input = screen.getByLabelText(/^Code from your authenticator app/);

@@ -48,7 +48,10 @@ test('MFA setup: set up, confirm a code, save the recovery codes once, sign in a
   await expect(page.getByRole('heading', { level: 2, name: 'Add the account to your authenticator app', exact: true })).toBeVisible();
   await expect(page.getByLabel('Setup key', { exact: true })).toHaveText('JBSW Y3DP EHPK 3PXP');
   await expect(page.getByRole('link', { name: 'Open in authenticator app', exact: true })).toHaveAttribute('href', URI);
-  await expect(page.getByText('QR code display is pending dependency approval.', { exact: false })).toBeVisible();
+  const qr = page.getByRole('img', { name: 'QR code for the authenticator app setup', exact: true });
+  await expect(qr).toBeVisible();
+  await expect.poll(() => qr.evaluate((image) => image.complete && image.naturalWidth > 0), { message: 'the QR image is drawn' }).toBe(true);
+  expect(await qr.getAttribute('src')).toMatch(/^data:image\/png;base64,/);
   await noSidewaysScroll(page);
   expect(await axeViolations(page)).toEqual([]);
   await page.screenshot({ path: testInfo.outputPath('mfa-scan.png') });

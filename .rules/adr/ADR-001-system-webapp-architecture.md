@@ -23,6 +23,7 @@ The repository holds a copied Vite + React 19 starter and a draft that proposed 
 | Auth | `oidc-client-ts` (authorization code + PKCE) | as admin |
 | Tests | Vitest + Testing Library (jsdom), Playwright (stubbed, strict) and a live-stack project | as admin |
 | Lint | ESLint flat config, `eslint-plugin-boundaries`, UI-framework import ban | as admin |
+| QR code | `qrcode` 1.5.4 (MIT), added 2026-12-04 by user decision (Q1-QR) for the MFA setup screen only; client-side data URL, no service | new dependency |
 | Delivery | Static build served by unprivileged nginx on `:8080`, `/healthz`, same-origin `/api` | as admin TASK-021 |
 
 Versions are pinned exactly, starting from the admin `package.json` pins at the time SYS-001 runs, and checked for availability at install time.
