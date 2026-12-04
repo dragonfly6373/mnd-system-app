@@ -10,6 +10,7 @@ Lifecycle folders: [`backlog/`](./backlog/) (not selected), [`active/`](./active
 | 3 | Shared code policy | ADR-001 D6 | **Copy with provenance**; revisit a shared package at the end of Plan 02 (user decision 2026-12-03 (shared code)) |
 | 4 | Accept ADR-001 as written | ADR-001 | Accepted by autopilot default: ASSUMPTION (needs user confirmation) |
 | 5 | Phase meaning of "needs SYSTEM-REQ" (write each request only when its task is selected) | SAD §18 | Accepted by autopilot default: ASSUMPTION (needs user confirmation) |
+| 6 | `/iam/me` path (D4 = 1B), cutover switch wired (D5 = 2A), full sign-out with IAM end-session (D6 = 3B) | ADR-001 D7 amendment; SYS-040 to SYS-044 | Decided 2026-12-04 (user decisions 2026-12-04 (D4, D5, D6), `input/SYSTEM-DECISION-2026-12-04-iam-me-flag-signout.md`); built as SYS-040 (D5), SYS-041 (D4), SYS-042 (D6); review findings SYS-043 (StrictMode double start) and SYS-044 (401 after renewal race) |
 
 Open: SR-02 target for operator MFA enrollment (IAM answered; IAM recommends option 3, this app builds the screen over `/api/auth/mfa/**`; user choice pending, text-only guidance until then). Otherwise no decision is open. Not open (decided elsewhere, quoted): one base URL/one token (user decision 2026-12-03 (decision 25)); refetch on focus, no polling (user decision 2026-12-04 (follow-up 6)); `platform.workflows.read` vs `operate` (follow-up 5).
 

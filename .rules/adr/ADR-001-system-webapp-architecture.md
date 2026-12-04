@@ -55,6 +55,8 @@ As RULES §9: TanStack Query, refetch on focus and no interval polling (user dec
 
 **Amendment (user decision 2026-12-04 (D1), 2026-12-04):** session renewal. `system-web` renews silently with a rotating refresh token (rotation and reuse detection, OAuth 2.1 condition) held IN MEMORY only; this replaces the run-3 assumption "no refresh". An HTTP-only SameSite cookie variant needs a backend-for-frontend, is NOT adopted and would need its own ADR. A reload still starts signed out (the in-memory token does not survive it). IAM confirms rotation and reuse detection for `system-web`.
 
+**Amendment (user decisions 2026-12-04 (D4, D5, D6), file `.rules/input/SYSTEM-DECISION-2026-12-04-iam-me-flag-signout.md`):** (D4) the identity is read from ONE constant: `GET /api/system/iam/me` when `iamRoutesLive()` is true, else `GET /api/iam/me` (store-api, dev without IAM); same body. mnd-admin-webapp keeps `/api/iam/me`. (D5) `VITE_IAM_ROUTES_LIVE` (`iamRoutesLive()`) is wired into the route table for IAM-only routes; a build-time flag is accepted. (D6) full sign-out: revoke the refresh token, drop the user from memory, clear the query cache, redirect to the IAM end-session (`/connect/logout`) with `id_token_hint` and `post_logout_redirect_uri` (app root); the ID token stays in memory only; a failed revocation still redirects. This replaces the run-3/run-6 ASSUMPTION "sign-out client-side only".
+
 ### D8. Security posture of the client
 No secrets, tokens in memory, no personal data cached beyond what the backend returns for the view (the backend masks and audits), one-time values (client secrets) shown once in a dialog and never stored, CSP and security headers in the nginx site (SYS-033), `Cache-Control` respected for `private` responses.
 

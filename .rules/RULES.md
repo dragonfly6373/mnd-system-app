@@ -31,6 +31,7 @@ This file is the canonical charter and session-startup contract for this reposit
 Quote decisions as `user decision <date> (<id>)`; the source files are under `/contracts/admin-notes/`, `/contracts/backend-requests/processed/`, `/contracts/iam-requests/processed/`.
 - 2026-12-03 (ADR-002): scope split = B; MFA reset and client provisioning are hosted here (SYS-021/022). Shared code = copy with provenance (ADR-001 D6, `specs/shared-code-ledger.md`). Token audience = X2 (ADR-001 D4, Q11).
 - 2026-12-03 (decision 25): one base URL `/api`, one token; the gateway routes `/api/system/iam/**` to mnd-iam-api after the cutover (store E20-T02). Applied to this app unless a source says otherwise.
+- 2026-12-04 (D4, D5, D6): identity read from `/api/system/iam/me` when `iamRoutesLive()`, else `/api/iam/me`; the cutover switch is wired into the route table; sign-out = revoke, clear memory and cache, IAM end-session redirect with `id_token_hint` (ADR-001 D7 amendment).
 - 2026-12-04 (follow-up 5): `platform.workflows.read` (list/detail/dashboard) versus `platform.workflows.operate` (resume/cancel).
 - 2026-12-04 (follow-up 8): the chat moderation UI was built in `mnd-admin-webapp` "avoiding delivery blocks for `mnd-system-webapp`".
 - 2026-12-03 (F): platform role management UI (TASK-032) is built in `mnd-admin-webapp`.
