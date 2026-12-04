@@ -33,6 +33,7 @@ Quote decisions as `user decision <date> (<id>)`; the source files are under `/c
 - 2026-12-03 (decision 25): one base URL `/api`, one token; the gateway routes `/api/system/iam/**` to mnd-iam-api after the cutover (store E20-T02). Applied to this app unless a source says otherwise.
 - 2026-12-04 (D4, D5, D6): identity read from `/api/system/iam/me` when `iamRoutesLive()`, else `/api/iam/me`; the cutover switch is wired into the route table; sign-out = revoke, clear memory and cache, IAM end-session redirect with `id_token_hint` (ADR-001 D7 amendment).
 - 2026-12-04 (I1): SR-02 resolved, option 3: this app builds the operator MFA setup screen (SYS-045) on IAM's `/auth/mfa/**` JSON routes, reached as `/api/auth/mfa/**` once the gateway routes them (host-side rule).
+- 2026-12-04 (Q1-QR): QR library approved, Option A: `qrcode` (npm, MIT) for this app only, pinned, rendered client-side into `QrSlot`, no network, the `otpauth://` URI never leaves the browser (`input/SYSTEM-DECISION-2026-12-04-qr-library-approved.md`, SYS-045).
 - 2026-12-04 (follow-up 5): `platform.workflows.read` (list/detail/dashboard) versus `platform.workflows.operate` (resume/cancel).
 - 2026-12-04 (follow-up 8): the chat moderation UI was built in `mnd-admin-webapp` "avoiding delivery blocks for `mnd-system-webapp`".
 - 2026-12-03 (F): platform role management UI (TASK-032) is built in `mnd-admin-webapp`.
