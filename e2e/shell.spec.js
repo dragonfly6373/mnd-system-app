@@ -11,10 +11,14 @@ const CASES = [
   { path: '/nothing-here', heading: 'Page not found', me: {}, h2: 'Page not found' },
 ];
 
-// The navigation lists the screens the grants allow: UI defaults only with its permission code.
+// The navigation lists the screens the grants allow: each built screen only with its permission code.
 const navLinks = (me) => {
   const codes = me.mfaEnabled === false ? [] : (me.platformPermissions ?? PLATFORM_PERMISSIONS);
-  return codes.includes('platform.ui.defaults.manage') ? ['Platform home', 'UI defaults'] : ['Platform home'];
+  return [
+    'Platform home',
+    ...(codes.includes('platform.ui.defaults.manage') ? ['UI defaults'] : []),
+    ...(codes.includes('platform.api_keys.manage') ? ['Publishable keys'] : []),
+  ];
 };
 
 for (const { path, heading, me, h2, redirectedTo } of CASES) {

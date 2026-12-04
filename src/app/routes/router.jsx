@@ -12,6 +12,7 @@ import {
   SignInRoute,
 } from '@features/iam';
 import { OperationalLayout } from '../layouts/OperationalLayout.jsx';
+import { PublishableKeysPage } from '@features/security';
 import { UiDefaultsPage } from '@features/system';
 import { HomePage } from '../pages/HomePage.jsx';
 import { NotFoundPage } from '../pages/NotFoundPage.jsx';
@@ -24,6 +25,7 @@ import { protectedRoutes } from './route-table.js';
 const pageComponents = {
   '/': HomePage,
   '/ui-defaults': UiDefaultsPage,
+  '/security/publishable-keys': PublishableKeysPage,
   [IAM_PATHS.accessDenied]: AccessDeniedPage,
   [IAM_PATHS.enrollMfa]: EnrollMfaPage,
 };

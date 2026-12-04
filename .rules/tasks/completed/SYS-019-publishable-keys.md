@@ -1,6 +1,6 @@
 # SYS-019: Cross-store publishable keys (platform)
 
-- **Status:** Proposed (brief written 2026-12-04, build run 6; not started). Autopilot approved the brief; build is the next task in roadmap order.
+- **Status:** approved (autopilot); Completed 2026-12-04 (run 6, stubbed; live checks [HOST])
 - **Priority:** P2
 - **Plan:** [Platform operations](../../plans/03-platform-operations.md)
 - **Specification:** SAD §2 (`/security/publishable-keys`, `platform.api_keys.manage`), §11 row "Cross-store publishable API keys"; RULES §7, §9; SAD one-time-secret and step-up-write journeys.
@@ -30,3 +30,11 @@
 
 ## Ledger
 - 2026-12-04 (build run 6): brief written and approved under autopilot; contract verified from store source. Not built in this run (run limited to the fixes, D1/D2 records and D1 build).
+- 2026-12-04 (run 6): BUILT. New feature `src/features/security/` (`api/publishable-keys-api.js`, `hooks/usePublishableKeys.js`, `components/{KeysPanel,ChannelsDialog,WriteProblem}.jsx`, `pages/PublishableKeysPage.jsx`, `utils/publishable-keys{,-copy}.js`, `index.js`); route `/security/publishable-keys` now built (route table, router, navigation). Contract written into `specs/backend-contract-inventory.md` §3b; SAD row and plan 03 updated. No admin copy (nothing to record in the shared-code ledger), no `src/styles/` change (no design-sync).
+- The one-time token: the create mutation hands it to the component state and returns the answer WITHOUT it, so neither the query cache nor the mutation cache holds it (test checks both, the DOM after "Done", URL and storage). The dialog cannot be dismissed without the "stored" checkbox.
+- Double-submit: TanStack reports `isPending` one tick late, so `KeysPanel` has a ref guard (`once`) on top of the pending buttons (test: two synchronous clicks send one POST).
+- Unique names on the page: "Store ID", "Key title", "Sales channel IDs" (create form), dialog-only "Channel IDs to add/remove", row buttons "Change channels of <key>" and "Revoke <key>"; specs use exact names ("Store ID (required)", "Key title (required)").
+- ASSUMPTION (needs user confirmation): the store ID and channel IDs are validated only as "no spaces/slashes, at most 255 characters" because the backend declares them as plain strings (`@NotBlank`). `src/features/security/utils/publishable-keys.js`.
+- ASSUMPTION (needs user confirmation): the list is not paginated or sorted (the route returns all keys of the store). `src/features/security/components/KeysPanel.jsx`.
+- Gates: `npm run lint` pass; vitest `src/features/security src/app src/common/testing tests` 18 files / 117 tests pass (new: api, input rules, page with denial, no-MFA, step-up retry, cancel, double submit, token absent from caches, revoked key 422, 409); `npm run build` pass (dev-adapter check clean); Playwright `--list` `publishable-keys.spec.js` and `shell.spec.js` (navigation expectation updated): 14 tests in 2 files. Playwright run: host gate. Full suite: not run (scoped per testing plan).
+- Host-only: live list/create/revoke against store-api with a real step-up proof; Playwright run. Backlog proposal: a store picker needs SR-08.

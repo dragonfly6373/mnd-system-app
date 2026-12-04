@@ -14,7 +14,7 @@ The platform home and the operational screens for system operators. Per ADR-002 
 | SYS-016 | UI defaults (system default layouts/views) | `/system/ui/**/default` | SYS-009, SYS-010 | [SR-07] for the zone list; typed names work without it. Done 2026-12-04 (run 5, stubbed) |
 | SYS-017 | Service health | `GET /health` | SYS-009, SYS-006 | decided in SYS-006 (footer chip). Done 2026-12-04 (run 5, stubbed) |
 | SYS-018 | Event outbox operations | none today | SYS-009, SYS-010 | [SR-03] |
-| SYS-019 | Cross-store publishable keys | `/stores/{storeId}/publishable-keys…` | SYS-010 | [SR-08] for a store picker; typed id works without it. Brief written 2026-12-04 (run 6), next to build |
+| SYS-019 | Cross-store publishable keys | `/stores/{storeId}/publishable-keys…` | SYS-010 | [SR-08] for a store picker; typed id works without it. Built 2026-12-04 (run 6), stubbed; completed |
 | SYS-020 | Local market, feedback, pricing platform screens | `/system/local-market/**`, `/system/feedback/**`, `/system/pricing/**` | SYS-009, SYS-010 | not planned (stays in admin, ADR-002 = B) |
 
 ## Dependencies and risks

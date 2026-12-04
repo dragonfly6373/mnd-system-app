@@ -41,7 +41,6 @@ export const protectedRoutes = Object.freeze([
   op('/security/publishable-keys', 'Publishable keys', Access.platform('platform.api_keys.manage'), {
     icon: 'key-outline',
     nav: 'Security',
-    unavailable: planned('Choosing a store needs a platform store lookup that does not exist yet.', 'SR-08 (store); SYS-019'),
   }),
   op('/security/mfa-reset', 'MFA reset', Access.platform('platform.iam.mfa.reset'), {
     icon: 'account-key-outline',

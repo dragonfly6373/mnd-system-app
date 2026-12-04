@@ -55,6 +55,15 @@ MFA self-enrollment routes exist in IAM (`POST /auth/mfa/enrollment`, `/auth/mfa
 | MFA challenge and device verification rows (SAD §2, §3, journey 13.1) | Not SPA routes. For the OIDC flow both steps are issuer pages (ADR-004). `/auth/mfa` and `/auth/device` in the SAD route map should not be built as challenge-token screens. ASSUMPTION recorded in the ledger. |
 | Client provisioning response shapes (brief) | Recorded in §2; SYS-022 verifies again. |
 
+## 3b. Publishable keys (SYS-019, verified in /mnd-store-api `PublishableKeyStaffController`, 2026-12-04)
+| Route | Body / answer | Notes |
+| --- | --- | --- |
+| `GET /stores/{storeId}/publishable-keys` | `[{ id, redacted, title, createdBy, createdAt, lastUsedAt, revokedAt, salesChannelIds[] }]` | never a token |
+| `POST /stores/{storeId}/publishable-keys` | `{ title (<=255), salesChannelIds (<=20) }` -> same plus `token` ONCE | step-up `STORE_SETTINGS_CHANGE`, target = store id |
+| `PATCH .../{keyId}` | `{ addSalesChannelIds, removeSalesChannelIds }` (<=20 each, one non-empty, none in both) | revoked key can only lose links (409/422); same step-up |
+| `DELETE .../{keyId}` | key with `revokedAt` | same step-up |
+Permission `platform.api_keys.manage` (MFA) on any store. No route lists stores or sales channels, so both are typed (SR-08 would add a picker).
+
 ## 4. Contradictions and candidate SYSTEM-REQ Clarifications (not written)
 - **C-1 (IAM + store):** after the cutover store-api's `StepUpService.consume` delegates to IAM `POST /system/step-up/consume` (store E20-T07, switch `store.iam.remote-step-up.enabled`), which only works for proofs that IAM minted. The gateway still sends `/api/auth/step-up*` to store-api, which mints proofs in its own table. Who mints the proof the browser spends on `/api/system/iam/**` (consumed by IAM itself) and on store routes, once both switches are on? Needed before SYS-010 goes live and before SYS-021.
 - **C-2 (SAD vs source):** SAD §4 says the dashboard `workflows` section needs `operate` (fixed here, see §3).
