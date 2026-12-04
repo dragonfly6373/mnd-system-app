@@ -21,7 +21,7 @@ Open: SR-02 target for operator MFA enrollment (IAM answered; IAM recommends opt
 | [02 Identity and application shell](../plans/02-identity-and-application-shell.md) | SYS-007, SYS-008, SYS-009, SYS-010 | SYS-007 (stubbed scope), SYS-008, SYS-009 completed 2026-12-03 (run 3); SYS-010 completed 2026-12-04 (run 4, stubbed); epic E2 closed, host full gate green at `a84d419` (2026-12-04); live sign-in: SR-01 answered, D1 (refresh renewal, built run 6) and D2 (step-up gateway route, C-1 resolved) decided 2026-12-04 (C-1) |
 | [03 Platform operations](../plans/03-platform-operations.md) | SYS-011 to SYS-020 | SYS-011, SYS-016 and SYS-017 completed 2026-12-04 (run 5, stubbed); SYS-019 completed 2026-12-04 (run 6, stubbed, typed store id); SYS-018 completed 2026-12-04 (run 9, stubbed, SR-03 answered; event outbox screen); SYS-040 to SYS-044 completed 2026-12-04 (run 8; decisions D4/D5/D6 and two review findings, see decision 6; stubbed, live checks [HOST]); SYS-012 to SYS-015 and SYS-020 not planned (ADR-002 = B); others per plan |
 | [04 Security and IAM administration](../plans/04-security-and-iam-administration.md) | SYS-021 to SYS-027 | SYS-021/022 briefs written (gated on the IAM cutover); the rest later |
-| [05 Integration and readiness](../plans/05-integration-and-readiness.md) | SYS-031 to SYS-034 (SYS-035 not planned) | later |
+| [05 Integration and readiness](../plans/05-integration-and-readiness.md) | SYS-031 to SYS-034 (SYS-035 not planned) | SYS-033 completed 2026-12-04 (run 10; image files and static tests, build/run checks [HOST]); others later |
 
 ### Gate legend
 `[ADR-002]` (answered: B) · `[CUTOVER]` IAM cutover and the live gateway route `/api/system/iam/**` · `[AUD]` token-audience answer · `[SR-nn]` backend request (SAD §18) · `[HOST]` host-only live check.
@@ -34,7 +34,7 @@ Open: SR-02 target for operator MFA enrollment (IAM answered; IAM recommends opt
 | E3 Identity and shell | SYS-007 to SYS-010 | SYS-007 to SYS-010 done (stubbed); live sign-in needs [AUD] [SR-01] [HOST] |
 | E4 Platform operations | SYS-011 to SYS-020 | SYS-011, SYS-016, SYS-017, SYS-018 and SYS-019 done (stubbed); the rest per ADR-002/SR |
 | E5 Security administration | SYS-021 to SYS-027 | no: [CUTOVER] and ADR-002 |
-| E6 Readiness | SYS-031 to SYS-035 | SYS-033 yes after Plan 01; the rest later |
+| E6 Readiness | SYS-031 to SYS-035 | SYS-033 done (files and static tests; image build [HOST]); the rest later |
 
 ### Recommended first task
 **SYS-001 Fix the project scaffold and tooling** ([brief](./backlog/SYS-001-fix-project-scaffold-and-tooling.md)): it has no dependency or gate, and every other task builds on it. SYS-006 (read-only contract inventory) is a good parallel-safe alternative when no installs are wanted.

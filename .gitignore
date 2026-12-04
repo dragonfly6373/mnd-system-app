@@ -9,3 +9,4 @@ blob-report/
 .rules/local.env
 # Compiled static design CSS and fonts (npm run design:build); the SCSS twin in .rules/design/output/scss is tracked
 .rules/design/output/assets/
+dist-nginx/
