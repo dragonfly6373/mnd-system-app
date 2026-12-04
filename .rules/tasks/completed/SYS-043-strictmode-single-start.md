@@ -22,3 +22,4 @@
 ## Ledger
 - 2026-12-04 (run 8): built. Services and router are created outside React in `runtime.js` (cached for the page load); injected services (tests) rely on the store's own idempotent `start`. HMR of `runtime.js` itself resets the cache (development only, harmless). Test: `src/app/App.strict-mode.test.jsx` (mocks `createAppServices` to count creations, uses the fake issuer).
 - Gates: `npm run lint` pass; `npx vitest run src/app --maxWorkers=2` 9 files / 81 tests pass; `npm run build` pass. Full suite: not run (scoped per testing plan). No Playwright spec changed.
+- 2026-12-04 (run 8 host gate, orchestrator): VERIFIED at `bcd43c6` (log `logs/host-gate-system-full-bcd43c6.log`): lint clean, vitest 48 files 356 passed / 1 skipped, build OK, Playwright 30/30 (incl. `oidc-desktop` + `oidc-mobile`). Merged: `main` = `sandbox/main` = `bcd43c6`.

@@ -22,3 +22,4 @@ Read the identity from one constant: `GET /api/system/iam/me` when `iamRoutesLiv
 - 2026-12-04 (run 8): built. Strict-stub tests for both paths and the shape (`current-identity-api.test.js`). Existing app tests and Playwright specs run with the flag off and keep stubbing `GET /iam/me`; no spec changed.
 - Gates: `npm run lint` pass; `npx vitest run src/features/iam src/app tests --maxWorkers=2` 20 files / 175 tests pass; `npm run build` pass. Full suite: not run (scoped per testing plan).
 - Host-only: live `/api/system/iam/me` against IAM after its alias ships and the gateway routes it.
+- 2026-12-04 (run 8 host gate, orchestrator): VERIFIED at `bcd43c6` (log `logs/host-gate-system-full-bcd43c6.log`): lint clean, vitest 48 files 356 passed / 1 skipped, build OK, Playwright 30/30 (incl. `oidc-desktop` + `oidc-mobile`). Merged: `main` = `sandbox/main` = `bcd43c6`.

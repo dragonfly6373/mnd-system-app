@@ -26,3 +26,4 @@
 ## Ledger
 - 2026-12-04 (run 8): built as above. The flag is build-time (`import.meta.env`), accepted by D5. Docs checked: RULES §7 "Gateway switch", Plan 02 line 16, plans README gate `[CUTOVER]`, SYS-021/SYS-022 briefs all say "behind `iamRoutesLive()`" / `VITE_IAM_ROUTES_LIVE`, default off: they match, no wording change. `.env.example` already lists `VITE_IAM_ROUTES_LIVE`.
 - Gates: `npm run lint` pass; `npx vitest run src/app --maxWorkers=2` 8 files / 78 tests pass (new: 4 route-table cases, 3 router cases); `npm run build` pass. Full suite: not run (scoped per testing plan). No Playwright spec changed.
+- 2026-12-04 (run 8 host gate, orchestrator): VERIFIED at `bcd43c6` (log `logs/host-gate-system-full-bcd43c6.log`): lint clean, vitest 48 files 356 passed / 1 skipped, build OK, Playwright 30/30 (incl. `oidc-desktop` + `oidc-mobile`). Merged: `main` = `sandbox/main` = `bcd43c6`.
