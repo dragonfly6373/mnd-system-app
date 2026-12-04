@@ -19,13 +19,18 @@ async function insideViewport(page, locator, what) {
 }
 const click = async (page, locator, what) => { await insideViewport(page, locator, what); await locator.click(); };
 
-/** Signs in through the stubbed issuer as a person without a factor; the app lands on the MFA setup page. */
+/** Signs in through the stubbed issuer as a person without a factor; the app lands on the home page, whose call to action
+ * (RequireAccess redirects only routes that need a platform grant; no automatic redirect here, run 13) opens the MFA setup page. */
 async function signInWithoutFactor(page, backend, { mfaEnabled = false } = {}) {
   const log = { events: [], idToken: null };
   await stubIssuer(page, log);
   backend.on('GET /system/iam/me', ok(meResponse({ mfaEnabled })));
   await page.goto('/');
   await page.getByRole('button', { name: 'Continue to sign in', exact: true }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Platform home', exact: true })).toBeVisible();
+  const cta = page.getByRole('link', { name: 'Set up multi-factor authentication', exact: true });
+  await expect(cta).toBeVisible();
+  await click(page, cta, 'the set up call to action');
   await expect(page.getByRole('heading', { level: 1, name: 'Multi-factor authentication', exact: true })).toBeVisible();
   return log;
 }

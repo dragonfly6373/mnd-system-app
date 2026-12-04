@@ -1,5 +1,6 @@
-import { Button } from '@common/components/ui/Button.jsx';
+import { Button, LinkButton } from '@common/components/ui/Button.jsx';
 import { Popover } from '@common/components/ui/Popover.jsx';
+import { IAM_PATHS } from '../utils/access.js';
 import { useCurrentIdentity } from '../hooks/useCurrentIdentity.js';
 import { useSession } from '../hooks/session-context.js';
 
@@ -21,6 +22,11 @@ export function AccountMenu() {
             <p className="text-small">
               Your session ends at <time dateTime={expiresAt}>{timeFormat.format(new Date(expiresAt))}</time>. You will need to sign in again then.
             </p>
+          )}
+          {me?.mfaEnabled === false && (
+            <LinkButton to={IAM_PATHS.enrollMfa} icon="shield-check-outline" onClick={close}>
+              Multi-factor authentication setup
+            </LinkButton>
           )}
           <Button
             icon="logout"

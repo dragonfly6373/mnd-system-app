@@ -5,6 +5,7 @@
 export { createSessionStore, SessionStatus } from './utils/session-store.js';
 export { createTokenSource } from './api/token-sources.js';
 export { SessionProvider } from './components/SessionProvider.jsx';
+export { MfaSetupCta } from './components/MfaSetupCta.jsx';
 export { AccountMenu } from './components/AccountMenu.jsx';
 export { useSession } from './hooks/session-context.js';
 export { useCurrentIdentity } from './hooks/useCurrentIdentity.js';

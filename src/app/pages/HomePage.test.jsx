@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { renderApp } from '../testing/render-app.jsx';
 import { axeViolations } from '@common/testing/a11y.js';
 import { dashboardSummaryResponse, fail, ok } from '@common/testing/stub-backend.js';
@@ -80,5 +80,46 @@ describe('platform home (SYS-011)', () => {
   it('an answer with no sections says so', async () => {
     renderApp({ handlers: { [SUMMARY]: ok({ generatedAt: '2026-12-04T08:00:00Z' }) } });
     expect(await screen.findByRole('heading', { level: 2, name: 'Nothing to show' })).toBeTruthy();
+  });
+
+  describe("MFA setup call to action (run 13)", () => {
+    afterEach(() => vi.unstubAllEnvs());
+    const cta = () => screen.queryByRole("link", { name: "Set up multi-factor authentication", exact: true });
+
+    it("a person without a factor gets a prominent link to the setup page; no automatic redirect", async () => {
+      vi.stubEnv("VITE_IAM_ROUTES_LIVE", "true");
+      renderApp({ me: { mfaEnabled: false } });
+      await home();
+      const link = await screen.findByRole("link", { name: "Set up multi-factor authentication", exact: true });
+      expect(link.getAttribute("href")).toBe("/enroll-mfa");
+      fireEvent.click(link);
+      expect(await screen.findByRole("heading", { level: 1, name: "Multi-factor authentication" })).toBeTruthy();
+      expect(await screen.findByRole("button", { name: "Start setup" })).toBeTruthy();
+    });
+
+    it("with the IAM routes off the same link opens the guidance page", async () => {
+      vi.stubEnv("VITE_IAM_ROUTES_LIVE", "");
+      renderApp({ me: { mfaEnabled: false } });
+      fireEvent.click(await screen.findByRole("link", { name: "Set up multi-factor authentication", exact: true }));
+      expect(await screen.findByRole("heading", { level: 2, name: "Set up multi-factor authentication" })).toBeTruthy();
+      expect(screen.queryByRole("button", { name: "Start setup" })).toBeNull();
+    });
+
+    it("a person with a factor sees no call to action, in the page or in the Account menu", async () => {
+      renderApp({ me: { mfaEnabled: true } });
+      await home();
+      await card("Workflows");
+      expect(cta()).toBeNull();
+      fireEvent.click(screen.getByRole("button", { name: "Account" }));
+      expect(screen.queryByRole("link", { name: "Multi-factor authentication setup", exact: true })).toBeNull();
+    });
+
+    it("the Account menu offers the setup page to a person without a factor", async () => {
+      renderApp({ me: { mfaEnabled: false } });
+      await screen.findByRole("link", { name: "Set up multi-factor authentication", exact: true });
+      fireEvent.click(screen.getByRole("button", { name: "Account" }));
+      const item = await screen.findByRole("link", { name: "Multi-factor authentication setup", exact: true });
+      expect(item.getAttribute("href")).toBe("/enroll-mfa");
+    });
   });
 });

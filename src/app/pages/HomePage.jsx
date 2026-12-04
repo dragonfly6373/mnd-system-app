@@ -1,6 +1,6 @@
 import { Alert } from '@common/components/ui/Alert.jsx';
 import { Button } from '@common/components/ui/Button.jsx';
-import { useCurrentIdentity } from '@features/iam';
+import { MfaSetupCta, useCurrentIdentity } from '@features/iam';
 import { PlatformHome } from '@features/system';
 
 /** The platform home (SYS-011): the identity state first, then the dashboard summary for the grants. */
@@ -21,6 +21,7 @@ export function HomePage() {
           {!me.mfaEnabled && " Multi-factor authentication is not enabled for this account."}
         </p>
       )}
+      <MfaSetupCta me={me} />
       {me && <PlatformHome grants={grants} />}
     </section>
   );
