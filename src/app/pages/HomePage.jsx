@@ -18,7 +18,6 @@ export function HomePage() {
       {me && (
         <p className="text-small text-muted">
           Signed in. Platform permissions: {me.platformPermissions.length}.
-          {!me.mfaEnabled && " Multi-factor authentication is not enabled for this account."}
         </p>
       )}
       <MfaSetupCta me={me} />

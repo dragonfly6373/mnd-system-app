@@ -32,7 +32,7 @@ describe('sign-in (stubbed backend and issuer)', () => {
   it('a person without MFA is a valid session with no platform grants', async () => {
     renderApp({ me: { mfaEnabled: false } });
     expect(await screen.findByText(/Platform permissions: 0/)).toBeTruthy();
-    expect(screen.getByText(/Multi-factor authentication is not enabled/)).toBeTruthy();
+    expect(screen.getByRole("link", { name: "Set up multi-factor authentication" })).toBeTruthy();
   });
 
   it('shows the request reference when /iam/me fails and retries on request', async () => {
