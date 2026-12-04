@@ -70,6 +70,10 @@ test('publishable keys: create with step-up, token shown once, revoke', async ({
   await insideViewport(page, done, 'the done button');
   await done.click();
   await expect(page.getByText(TOKEN)).toHaveCount(0);
+  // The copy toast stays until dismissed and can cover the table's row actions (the Revoke button below); it is outside the
+  // modal, so it can only be closed once the dialog is gone: close it like a person would.
+  await page.getByRole('button', { name: /^Dismiss: (Copied|Could not copy)$/ }).click();
+  await expect(page.getByText(/^(Copied|Could not copy)$/)).toHaveCount(0);
   expect(posts.map((p) => p.proof)).toEqual([null, 'proof-1']);
   expect(posts[1].body).toEqual({ title: 'Storefront', salesChannelIds: ['c1'] });
 

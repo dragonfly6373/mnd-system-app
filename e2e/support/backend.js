@@ -118,6 +118,10 @@ export async function noSidewaysScroll(page) {
  * reduced to what a failure message needs.
  */
 export async function axeViolations(page, { include } = {}) {
+  // Colours are measured as rendered: wait until finite CSS transitions/animations have settled (a button that was just
+  // enabled fades its background for --motion-duration; axe would read the mid-fade colour). Infinite ones (spinners) are ignored.
+  await page.waitForFunction(() =>
+    document.getAnimations().every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().endTime === Infinity));
   await page.addScriptTag({ path: axeSource });
   const violations = await page.evaluate(async (context) => {
     const result = await window.axe.run(context ?? document);
