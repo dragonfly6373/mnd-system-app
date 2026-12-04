@@ -131,12 +131,12 @@ No request file has been written yet: each is written as the first step of the t
 | --- | --- | --- | --- | --- |
 | SR-01 | IAM | Register the system web app browser client (client id, redirect URIs, post-logout URIs, scopes) and answer the token-audience question (ADR-001 D4) | SYS-007 live sign-in | 2 |
 | SR-02 | IAM | Confirm the operator MFA enrollment page URL | SYS-010 | 2 (answered; target choice OPEN with the user) |
-| SR-03 | Store | List and requeue dead/pending outbox events (route, permission, audit) | SYS-018 | 3. ANSWERED 2026-12-04 (store run 39, ADR-090): `input/STORE-ANSWER-2026-12-04-event-outbox-operator-routes.md`; permission and no-step-up are store ASSUMPTIONs |
+| SR-03 | Store | List and requeue dead/pending outbox events (route, permission, audit) | SYS-018 | 3. ANSWERED 2026-12-04 (store run 39, ADR-090): `input/STORE-ANSWER-2026-12-04-event-outbox-operator-routes.md`; permission split and no-step-up CONFIRMED by user decision 2026-12-04 (S9) |
 | SR-04 | Store | Run step timeline (redacted) | SYS-012 extension | not planned |
 | SR-05 | IAM | Identity lookup by email/phone/id with MFA status (masked) | SYS-024 | 4 |
 | SR-06 | Store | Notification template/test routes | none | not planned |
-| SR-07 | Store | List zones/entities that have a system default UI configuration | SYS-016 | 3. FILED 2026-12-04: `/contracts/backend-requests/SYSTEM-REQ-2026-12-04-ui-default-configurations-list.md` (no list route exists, verified in `UiConfigurationController`) |
-| SR-08 | Store | Platform store lookup/list (id, name, kind, status) | SYS-019, SYS-024 | 3. FILED 2026-12-04: `/contracts/backend-requests/SYSTEM-REQ-2026-12-04-platform-store-lookup.md` (only `GET /stores/{storeId}` exists, verified in the route matrix and controllers) |
+| SR-07 | Store | List zones/entities that have a system default UI configuration | SYS-016 | 3. ANSWERED 2026-12-04 (store run 41, ADR-092): `input/STORE-ANSWER-2026-12-04-ui-default-configurations-list.md`; `GET /system/ui/layouts/defaults`, `GET /system/ui/views/defaults` (`platform.ui.defaults.manage`); reserved word `defaults` is a store ASSUMPTION |
+| SR-08 | Store | Platform store lookup/list (id, name, kind, status) | SYS-019, SYS-024 | 3. ANSWERED 2026-12-04 (store run 41, ADR-091): `input/STORE-ANSWER-2026-12-04-platform-store-lookup.md`; `GET /system/stores`, permission `platform.api_keys.manage` and `status: active` are store ASSUMPTIONs |
 | SR-09 | IAM | Platform staff invites (create, list, revoke) | later | 4+ |
 | SR-10 | IAM | Revoke another person's sessions/trusted devices | later | 4+ |
 | SR-11 | Store + IAM | Cross-domain audit read model | SYS-025 | 4+ |

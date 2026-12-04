@@ -36,3 +36,5 @@ A platform operator with `platform.ui.defaults.manage` reads, writes and removes
   Result for this task: PASSED on host e2e after the spec fix.
 
 - 2026-12-04 (run 10): SR-07 FILED: `/contracts/backend-requests/SYSTEM-REQ-2026-12-04-ui-default-configurations-list.md` (checked `UiConfigurationController`: no list route). The zone list stays typed until the store answers.
+
+- 2026-12-04 (run 11): SR-07 ANSWERED by the store (run 41); intake: `.rules/input/STORE-ANSWER-2026-12-04-ui-default-configurations-list.md` (original moved to `/contracts/system-notes/processed/`). Extension built in this run (see below).

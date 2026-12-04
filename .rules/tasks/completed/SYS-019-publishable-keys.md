@@ -41,3 +41,5 @@
 - Host evidence (run 7, orchestrator): gate at `61318d7` (log `logs/host-gate-system-scoped-61318d7.log`): lint clean, vitest 47 files 322 passed / 1 skipped, build OK, Playwright 28/28 (includes `publishable-keys.spec.js` and `shell.spec.js`, desktop + mobile). `main` = `sandbox/main` = `61318d7`. Still host-only: live list/create/revoke against store-api with a real step-up proof. The two ASSUMPTIONs above (ID validation, unpaginated/unsorted list) are with the user.
 
 - 2026-12-04 (run 10): SR-08 FILED: `/contracts/backend-requests/SYSTEM-REQ-2026-12-04-platform-store-lookup.md` (checked the route matrix and controllers: only `GET /stores/{storeId}`, no list). The store id stays typed until the store answers.
+
+- 2026-12-04 (run 11): SR-08 ANSWERED by the store (run 41); intake: `.rules/input/STORE-ANSWER-2026-12-04-platform-store-lookup.md` (original moved to `/contracts/system-notes/processed/`). Picker built in this run (see below).
