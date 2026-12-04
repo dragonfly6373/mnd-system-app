@@ -13,6 +13,8 @@ Lifecycle folders: [`backlog/`](./backlog/) (not selected), [`active/`](./active
 | 6 | `/iam/me` path (D4 = 1B), cutover switch wired (D5 = 2A), full sign-out with IAM end-session (D6 = 3B) | ADR-001 D7 amendment; SYS-040 to SYS-044 | Decided 2026-12-04 (user decisions 2026-12-04 (D4, D5, D6), `input/SYSTEM-DECISION-2026-12-04-iam-me-flag-signout.md`); built as SYS-040 (D5), SYS-041 (D4), SYS-042 (D6); review findings SYS-043 (StrictMode double start) and SYS-044 (401 after renewal race) |
 | 7 | Operator MFA setup location (SR-02 = I1), the gateway routes `/api/auth/mfa/**` to mnd-iam-api | `input/SYSTEM-DECISION-2026-12-04-i1-mfa-enrollment-screen.md`; SYS-045 | Option 3 APPROVED 2026-12-04 (user decision 2026-12-04 (I1)): this app builds the setup screen on IAM's JSON routes; the gateway rule is host-side. I2 to I7 are IAM/store matters with no client change |
 
+| 8 | IAM cutover rehearsal (B1), SYS-022 first (cutover Q5), access token to the APIs (Q3b) | `input/SYSTEM-DECISION-2026-12-04-b1-b3-info.md`, `input/SYSTEM-DECISION-2026-12-04-cutover-sys022-signin.md`, `input/IAM-NOTE-2026-12-04-cutover-rehearsal-checklist.md` | Rehearsal on `mnd-dev` now (host-only); SYS-022 is unblocked to build behind `VITE_IAM_ROUTES_LIVE` (default off); this app already sends the IAM access token (verified in run 15, SYS-022 ledger). |
+
 No decision is open. SR-02 (operator MFA enrollment target) is RESOLVED by user decision 2026-12-04 (I1): option 3, this app builds the screen over `/api/auth/mfa/**` (SYS-045). Not open (decided elsewhere, quoted): one base URL/one token (user decision 2026-12-03 (decision 25)); refetch on focus, no polling (user decision 2026-12-04 (follow-up 6)); `platform.workflows.read` vs `operate` (follow-up 5).
 
 ## Master roadmap
