@@ -69,6 +69,9 @@ test('sign out revokes the refresh token, ends the issuer session with the hint,
 
   await signOut(page);
 
+  // logout() ends the local session first, so the sign-in page shows BEFORE the revocation and the end-session redirect
+  // run; wait for the redirect request itself instead of asserting the event log as soon as the heading appears.
+  await expect.poll(() => log.events.map((event) => event.what), { message: 'the end-session redirect is sent' }).toContain('end-session');
   // The stub end-session answers with a redirect to post_logout_redirect_uri, so the app root loads and leads to sign-in.
   await expect(page.getByRole('heading', { level: 1, name: 'Sign in' })).toBeVisible();
   expect(page.url()).toContain('/login');
