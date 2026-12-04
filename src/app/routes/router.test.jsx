@@ -12,7 +12,7 @@ const rulesNeedingCode = protectedRoutes.filter((r) => r.access.kind !== 'sessio
 const codesOf = (rule) => (rule.kind === 'platform' ? rule.anyOf : (rule.rules ?? []).flatMap(codesOf));
 
 describe('cutover switch on, screen not built yet', () => {
-  it.each(['/security/mfa-reset', '/security/clients'])('%s: a person with the code sees the planned state, not a broken page', async (path) => {
+  it.each(['/security/mfa-reset'])('%s: a person with the code sees the planned state, not a broken page', async (path) => {
     const { stub, container } = renderApp({ path, iamLive: true });
     expect(await screen.findByRole('heading', { level: 2, name: 'Not available yet' })).toBeTruthy();
     expect(screen.getByText('This screen is planned and not built yet.')).toBeTruthy();
@@ -67,7 +67,7 @@ describe('route access', () => {
   });
 
   it('while /iam/me loads, a permission route waits instead of flashing a denial', async () => {
-    renderApp({ path: '/security/clients' });
+    renderApp({ path: '/security/mfa-reset' });
     expect(await screen.findByRole('heading', { level: 2, name: 'Not available yet' })).toBeTruthy();
     expect(screen.queryByText("You don't have access to this page")).toBeNull();
   });

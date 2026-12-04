@@ -28,7 +28,7 @@
 | `/security/publishable-keys` | Publishable keys | `platform.api_keys.manage` | NEW | SYS-019 |
 | `/security/roles`, `/security/roles/:roleId`, `/security/audit` | Platform roles, audit | `platform.roles.grant` / `manage` | ADMIN | SYS-023 not planned |
 | `/security/mfa-reset` | MFA reset | `platform.iam.mfa.reset` | HERE (from admin) | SYS-021 [CUTOVER] |
-| `/security/clients` | Client provisioning | `platform.iam.clients.manage` | HERE (from admin) | SYS-022 [CUTOVER] |
+| `/security/clients` | Client provisioning | `platform.iam.clients.manage` | HERE (from admin) | SYS-022 [CUTOVER] (built run 15, behind the switch) |
 | `/security/identities` | Identity lookup | needs a code (SR-05) | NEW | SYS-024 |
 | `/local-market/**`, `/feedback/**`, `/pricing/survey-rewards` | Platform market, feedback, pricing | `platform.localmarket.manage`, `platform.feedback.*.manage`, `platform.promotion.manage` | ADMIN | SYS-020 not planned |
 

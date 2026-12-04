@@ -37,7 +37,7 @@ export function OneTimeSecretDialog({ title = 'Copy this secret now', label = 'S
       }
     >
       <div className="stack">
-        <Alert tone="warning" title="This value is shown once.">It cannot be read again. If you lose it, the operation must be repeated to get a new one.</Alert>
+        <Alert tone="warning" title="This value is shown once.">It will not be shown again and cannot be read back. If you lose it, the operation must be repeated to get a new one.</Alert>
         <p><span className="text-small text-muted">{label}</span><br /><code className="text-mono">{secret}</code></p>
         <Checkbox label="I have stored it in a safe place" checked={stored} onChange={(event) => setStored(event.target.checked)} />
       </div>
