@@ -61,7 +61,6 @@ describe('route table', () => {
   it('planned routes are unavailable and say what tracks them', () => {
     const tracking = Object.fromEntries(protectedRoutes.filter((r) => r.unavailable).map((r) => [r.path, r.unavailable.request]));
     expect(tracking).toEqual({
-      '/events': 'SR-03 (store); SYS-018',
       '/security/mfa-reset': 'SYS-021/SYS-022 [CUTOVER]',
       '/security/clients': 'SYS-021/SYS-022 [CUTOVER]',
       '/security/identities': 'SR-05 (IAM); SYS-024',
@@ -96,8 +95,8 @@ describe('cutover switch (D5, iamRoutesLive)', () => {
 
   it('navigation lists the IAM-only routes only when the switch is on', () => {
     const paths = (routes) => navigationFor(() => 'allowed', undefined, routes).flatMap((s) => s.items.map((i) => i.path));
-    expect(paths(buildProtectedRoutes(false))).toEqual(['/', '/ui-defaults', '/security/publishable-keys']);
-    expect(paths(buildProtectedRoutes(true))).toEqual(['/', '/ui-defaults', '/security/publishable-keys', ...IAM_ONLY]);
+    expect(paths(buildProtectedRoutes(false))).toEqual(['/', '/ui-defaults', '/events', '/security/publishable-keys']);
+    expect(paths(buildProtectedRoutes(true))).toEqual(['/', '/ui-defaults', '/events', '/security/publishable-keys', ...IAM_ONLY]);
   });
 
   it('the exported table follows the build-time switch (off in tests)', () => {
@@ -109,7 +108,7 @@ describe('navigationFor', () => {
   const paths = (sections) => sections.flatMap((s) => s.items.map((i) => i.path));
 
   it('lists the built route and leaves out unavailable and state routes', () => {
-    expect(paths(navigationFor(() => 'allowed'))).toEqual(['/', '/ui-defaults', '/security/publishable-keys']);
+    expect(paths(navigationFor(() => 'allowed'))).toEqual(['/', '/ui-defaults', '/events', '/security/publishable-keys']);
   });
 
   it('drops denied routes, and empty sections disappear', () => {

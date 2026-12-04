@@ -10,7 +10,7 @@ describe('application shell', () => {
   it('renders the skip link, main navigation from the route table, the account menu and the status footer', async () => {
     const { container } = renderApp({ path: '/' });
     const nav = await screen.findByRole('navigation', { name: 'Main' });
-    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Platform home', 'UI defaults', 'Publishable keys']);
+    expect(within(nav).getAllByRole('link').map((a) => a.textContent)).toEqual(['Platform home', 'UI defaults', 'Event outbox', 'Publishable keys']);
     expect(screen.getByRole('link', { name: 'Skip to main content' }).getAttribute('href')).toBe('#main-content');
     expect(screen.getByRole('button', { name: 'Account' })).toBeTruthy();
     expect(screen.getByRole('contentinfo', { name: 'Application status' })).toBeTruthy();

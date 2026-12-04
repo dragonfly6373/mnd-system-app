@@ -44,11 +44,8 @@ export const buildProtectedRoutes = (live) => Object.freeze([
 
   // Planned platform operations (ADR-002 = B: workflows, notifications, search and chat reports stay in the admin app).
   op('/ui-defaults', 'UI defaults', Access.platform('platform.ui.defaults.manage'), { icon: 'tune-variant', nav: 'Platform' }),
-  op('/events', 'Event outbox', Access.SESSION, {
-    icon: 'tray-full',
-    nav: 'Platform',
-    unavailable: planned('The backend has no operator route to list or requeue events yet.', 'SR-03 (store); SYS-018'),
-  }),
+  // SR-03 answered (store ADR-090): the list needs workflows read or operate; the requeue button needs operate (in the page).
+  op('/events', 'Event outbox', Access.platform('platform.workflows.read', 'platform.workflows.operate'), { icon: 'tray-full', nav: 'Platform' }),
   op('/security/publishable-keys', 'Publishable keys', Access.platform('platform.api_keys.manage'), {
     icon: 'key-outline',
     nav: 'Security',

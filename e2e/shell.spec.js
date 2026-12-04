@@ -17,6 +17,7 @@ const navLinks = (me) => {
   return [
     'Platform home',
     ...(codes.includes('platform.ui.defaults.manage') ? ['UI defaults'] : []),
+    ...(codes.some((c) => c === 'platform.workflows.read' || c === 'platform.workflows.operate') ? ['Event outbox'] : []),
     ...(codes.includes('platform.api_keys.manage') ? ['Publishable keys'] : []),
   ];
 };

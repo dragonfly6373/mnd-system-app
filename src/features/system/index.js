@@ -6,3 +6,5 @@ export { UiDefaultsPage } from './pages/UiDefaultsPage.jsx';
 export { uiDefaultsKeys } from './api/ui-defaults-api.js';
 export { ServiceStatusChip } from './components/ServiceStatusChip.jsx';
 export { healthKey } from './api/health-api.js';
+export { EventsPage } from './pages/EventsPage.jsx';
+export { eventKeys } from './api/events-api.js';
