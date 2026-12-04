@@ -1,7 +1,7 @@
 // Client provisioning (SYS-022, user decision 2026-12-04 (cutover Q5)) at desktop and phone width, on the second dev server
 // (stubbed OIDC issuer, IAM cutover switch on). Strict stubs. Paths: register a service client (step-up, secret once, 409),
 // register a Mini App client, rotate a secret. No page.reload() or page.goto after sign-in (the tokens live in memory).
-import { axeViolations, expect, fail, meResponse, noSidewaysScroll, ok, openNav, test } from './support/backend.js';
+import { axeViolations, dashboardSummaryResponse, expect, fail, meResponse, noSidewaysScroll, ok, openNav, test } from './support/backend.js';
 import { stubIssuer } from './support/issuer-stub.js';
 
 const SECRET = 'cs_E2E_SECRET_789';
@@ -21,6 +21,7 @@ const click = async (page, locator, what) => { await insideViewport(page, locato
 async function signInAndOpen(page, backend) {
   await stubIssuer(page, { events: [], idToken: null });
   backend.on('GET /system/iam/me', ok(meResponse()));
+  backend.on('GET /system/dashboard/summary', ok(dashboardSummaryResponse({ workflows: undefined })));
   await page.goto('/');
   await page.getByRole('button', { name: 'Continue to sign in', exact: true }).click();
   await expect(page.getByRole('heading', { level: 1, name: 'Platform home', exact: true })).toBeVisible();

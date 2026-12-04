@@ -1,7 +1,7 @@
 // Administrative MFA reset (SYS-021) at desktop and phone width, on the second dev server (stubbed OIDC issuer, IAM cutover
 // switch on). Strict stubs. Paths: reset with step-up (204), then a 409 (no authenticator / own identity). No page.reload()
 // or page.goto after sign-in (the tokens live in memory).
-import { axeViolations, expect, fail, meResponse, noSidewaysScroll, ok, openNav, test } from './support/backend.js';
+import { axeViolations, dashboardSummaryResponse, expect, fail, meResponse, noSidewaysScroll, ok, openNav, test } from './support/backend.js';
 import { stubIssuer } from './support/issuer-stub.js';
 
 async function insideViewport(page, locator, what) {
@@ -17,6 +17,7 @@ const click = async (page, locator, what) => { await insideViewport(page, locato
 test('MFA reset: step-up, server-confirmed reset, then a refused one', async ({ page, backend }, testInfo) => {
   await stubIssuer(page, { events: [], idToken: null });
   backend.on('GET /system/iam/me', ok(meResponse()));
+  backend.on('GET /system/dashboard/summary', ok(dashboardSummaryResponse({ workflows: undefined })));
   const proofs = [];
   const stepUps = [];
   backend.on('POST /system/iam/identities/i-9/mfa-reset', (request) => {
