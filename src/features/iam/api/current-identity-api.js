@@ -1,9 +1,18 @@
-// GET /iam/me: the caller's identity summary and effective permissions (contract: specs/backend-contract-inventory.md R1).
+// GET /iam/me (or /system/iam/me after the cutover, user decision 2026-12-04 (D4)): the caller's identity summary and effective permissions (contract: specs/backend-contract-inventory.md R1).
 // It is a hint for rendering only. The backend checks every request, so a permission change applies there at once,
 // and the app refetches this after any 403 (see `invalidateIdentityOnForbidden`) and with each new session.
+import { iamRoutesLive } from '@common/config/env.js';
 import { currentIdentityKey } from './identity-keys.js';
 
-export const CURRENT_IDENTITY_PATH = '/iam/me';
+/**
+ * The identity path, the ONE place it is decided (D4). With the cutover switch on, `/system/iam/me` (the gateway rule
+ * `/api/system/iam/**` reaches mnd-iam-api, which serves the same body as `/iam/me`); off, `/iam/me` on store-api
+ * (dev without IAM). mnd-admin-webapp keeps `/iam/me` (store-issued tokens); this is not shared with it.
+ * @param {boolean} live `iamRoutesLive()`
+ */
+export const identityPathFor = (live) => (live ? '/system/iam/me' : '/iam/me');
+
+export const CURRENT_IDENTITY_PATH = identityPathFor(iamRoutesLive());
 
 /**
  * @returns {Promise<{

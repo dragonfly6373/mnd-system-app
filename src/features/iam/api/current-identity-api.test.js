@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createHttpClient } from '@common/api/http-client.js';
 import { createStubBackend, meResponse, ok } from '@common/testing/stub-backend.js';
-import { CURRENT_IDENTITY_PATH, fetchCurrentIdentity, invalidateIdentityOnForbidden, toGrants } from './current-identity-api.js';
+import { CURRENT_IDENTITY_PATH, fetchCurrentIdentity, identityPathFor, invalidateIdentityOnForbidden, toGrants } from './current-identity-api.js';
 import { currentIdentityKey } from './identity-keys.js';
 
 describe('current identity', () => {
@@ -10,6 +10,21 @@ describe('current identity', () => {
     const me = await fetchCurrentIdentity(createHttpClient({ baseUrl: '/api', fetchImpl: stub.fetchImpl }));
     expect(me.email).toBe('staff@example.test');
     expect(stub.calls).toEqual(['GET /iam/me']);
+    expect(stub.unexpected).toEqual([]);
+  });
+
+  it('the path follows the cutover switch: /system/iam/me when on, /iam/me when off', () => {
+    expect(identityPathFor(true)).toBe('/system/iam/me');
+    expect(identityPathFor(false)).toBe('/iam/me');
+    expect(CURRENT_IDENTITY_PATH).toBe('/iam/me'); // the switch is off in tests
+  });
+
+  it('with the switch on the client sends GET /system/iam/me and reads the same shape', async () => {
+    const stub = createStubBackend({ 'GET /system/iam/me': ok(meResponse({ mfaEnabled: true })) });
+    const client = createHttpClient({ baseUrl: '/api', fetchImpl: stub.fetchImpl });
+    const me = await client.get(identityPathFor(true)).then((r) => r.data);
+    expect(Object.keys(me)).toEqual(expect.arrayContaining(['authIdentityId', 'userId', 'email', 'phoneVerified', 'mfaEnabled', 'platformPermissions', 'stores']));
+    expect(stub.calls).toEqual(['GET /system/iam/me']);
     expect(stub.unexpected).toEqual([]);
   });
 
