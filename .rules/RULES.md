@@ -309,6 +309,8 @@ The shared layer lives in `src/common/` (SYS-004). Features build on it and must
 - `npm run check` = lint, then `npm test`, then `npm run build` (stops at the first failure). `npm run report:bundle` prints the gzip size against the SAD §17 budget (report only). Browsers: `npx playwright install chromium` is a user/host step.
 - Live-stack specs (`e2e/live/`, `playwright.live.config.js`) run against the backend dev stack (store ADR-055), never in `npm test`; phone codes are scarce (ADR-029); traces stay off. Follow the admin conventions when SYS-005/SYS-032 create them.
 - **Specs wait for side effects (lesson, run 8):** when the UI updates before an asynchronous side effect (redirect, request), wait for the effect (`expect.poll`, `page.waitForRequest`) before asserting it; never assert a request log right after a visible state change. A feature test cannot import `src/app/testing/render-app.jsx` (boundaries): screen tests that need `renderApp` live in `src/app/pages/`.
+- **Axe waits for CSS transitions (lesson, runs 12+13):** a just-enabled control is measured mid colour fade and fails colour-contrast. `axeViolations` (Playwright) waits for finite CSS transitions to settle before running axe; do not work around it with fixed sleeps.
+- **A persistent toast can cover a row action (lesson, runs 12+13):** the toast region is outside any modal, so a toast raised inside a dialog (e.g. Copy) stays and can cover controls behind it, and it cannot be closed while the dialog is open. Specs dismiss the toast after the dialog closes, before clicking the action under it.
 - Every route-table entry has a test that a person without the code is denied and sees no request for it.
 
 ## 10. Git and Commit Format
