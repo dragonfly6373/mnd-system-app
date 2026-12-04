@@ -23,7 +23,7 @@ test('ui defaults: load a zone, save the system default, remove it', async ({ pa
   await signInWithDevToken(page);
 
   await expect(page.getByRole('heading', { level: 1, name: 'UI defaults' })).toBeVisible();
-  await page.getByLabel('Zone', { exact: true }).fill('orders.list');
+  await page.getByRole('textbox', { name: 'Zone (required)', exact: true }).fill('orders.list');
   await page.getByRole('button', { name: 'Load', exact: true }).click();
   const field = page.getByLabel('Configuration (JSON object)');
   await expect(field).toHaveValue(/columns/);
