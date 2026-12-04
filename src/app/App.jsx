@@ -1,25 +1,19 @@
-import { useState } from 'react';
 import { RouterProvider } from 'react-router';
 import { AppProviders } from './AppProviders.jsx';
-import { createAppRouter } from './routes/router.jsx';
-import { createAppServices } from './services.js';
+import { getAppRuntime, startSession } from './runtime.js';
 
 /**
- * @param {object} props  Tests pass their own `services` and `router` (a memory router over buildRoutes()).
+ * Services and router come from the module-level runtime (created once per page load, see runtime.js), so StrictMode's
+ * double initialisation cannot start two sessions. Tests pass both their own `services` and `router` (a memory router
+ * over buildRoutes()); the session store ignores a repeated `start`, so StrictMode is harmless for them too.
+ * @param {object} props
  */
 export default function App({ services: provided, router: providedRouter }) {
-  const [state] = useState(() => {
-    const services = provided ?? createAppServices();
-    // The issuer redirect must be processed before the first render, or the guards would send /auth/callback to sign-in.
-    services.sessionStore.start({
-      url: new URL(globalThis.location.href),
-      replaceUrl: (path) => globalThis.history.replaceState(null, '', path),
-    });
-    return { services, router: providedRouter ?? createAppRouter() };
-  });
+  const runtime = provided ? { services: provided, router: providedRouter } : getAppRuntime();
+  if (provided) startSession(provided);
   return (
-    <AppProviders services={state.services}>
-      <RouterProvider router={state.router} />
+    <AppProviders services={runtime.services}>
+      <RouterProvider router={runtime.router} />
     </AppProviders>
   );
 }
