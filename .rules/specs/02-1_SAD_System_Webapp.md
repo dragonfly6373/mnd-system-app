@@ -131,7 +131,7 @@ No request file has been written yet: each is written as the first step of the t
 | --- | --- | --- | --- | --- |
 | SR-01 | IAM | Register the system web app browser client (client id, redirect URIs, post-logout URIs, scopes) and answer the token-audience question (ADR-001 D4) | SYS-007 live sign-in | 2 |
 | SR-02 | IAM | Confirm the operator MFA enrollment page URL | SYS-010 | 2 (answered; target choice OPEN with the user) |
-| SR-03 | Store | List and requeue dead/pending outbox events (route, permission, audit) | SYS-018 | 3 |
+| SR-03 | Store | List and requeue dead/pending outbox events (route, permission, audit) | SYS-018 | 3. FILED 2026-12-04: `/contracts/backend-requests/SYSTEM-REQ-2026-12-04-event-outbox-operator-routes.md` |
 | SR-04 | Store | Run step timeline (redacted) | SYS-012 extension | not planned |
 | SR-05 | IAM | Identity lookup by email/phone/id with MFA status (masked) | SYS-024 | 4 |
 | SR-06 | Store | Notification template/test routes | none | not planned |
