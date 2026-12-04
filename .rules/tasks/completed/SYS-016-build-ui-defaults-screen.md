@@ -34,3 +34,5 @@ A platform operator with `platform.ui.defaults.manage` reads, writes and removes
 
 - Host evidence (run 6, orchestrator): gate at `47f42fc`: lint clean, vitest 44 files 307 passed / 1 skipped, build OK, Playwright 24/26; the 2 failures were `ui-defaults.spec.js:16` (desktop+mobile), `getByLabel('Zone', { exact: true })` matched nothing because the accessible name is "Zone (required)". Fixed in `5995fd7` (`getByRole('textbox', { name: 'Zone (required)', exact: true })`); Playwright 26/26 at `5995fd7`, lint clean (logs `logs/host-gate-system-scoped-47f42fc.log`, `...-5995fd7.log`). Lesson: an exact accessible name includes the visible "(required)" suffix; check names against the rendered label.
   Result for this task: PASSED on host e2e after the spec fix.
+
+- 2026-12-04 (run 10): SR-07 FILED: `/contracts/backend-requests/SYSTEM-REQ-2026-12-04-ui-default-configurations-list.md` (checked `UiConfigurationController`: no list route). The zone list stays typed until the store answers.

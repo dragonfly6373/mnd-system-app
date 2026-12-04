@@ -72,7 +72,7 @@ ANSWERED (SR-03, store ADR-090, `input/STORE-ANSWER-2026-12-04-event-outbox-oper
 ## 10. Domain: platform configuration and moderation
 | Screen | Backend | Status |
 | --- | --- | --- |
-| System default layouts / views (list zone/entity, write default, delete default) | `GET/PUT/DELETE /system/ui/layouts/{zone}/default`, `/system/ui/views/{entity}/default` (`platform.ui.defaults.manage`; audit `ui.layout_default_saved`); reading a zone's default is the caller's own read `GET /system/ui/layouts/{zone}` (`source: system`) | REAL for read/write by known zone/entity name; **NEEDS SR-07** for listing which zones/entities have a default (no list route) |
+| System default layouts / views (list zone/entity, write default, delete default) | `GET/PUT/DELETE /system/ui/layouts/{zone}/default`, `/system/ui/views/{entity}/default` (`platform.ui.defaults.manage`; audit `ui.layout_default_saved`); reading a zone's default is the caller's own read `GET /system/ui/layouts/{zone}` (`source: system`) | REAL for read/write by known zone/entity name; **NEEDS SR-07 (filed 2026-12-04)** for listing which zones/entities have a default (no list route) |
 | Chat reports queue, detail with transcript, resolve (`dismissed` / `actioned` + note; `409 alreadyResolved`) | `GET /system/chat-reports?status&page&limit`, `GET …/{reportId}`, `POST …/{reportId}/resolve` (`platform.chat.moderate`) | REAL; ADMIN (user decision 2026-12-04 (follow-up 8)) |
 
 ## 11. Domain: security and IAM administration
@@ -135,8 +135,8 @@ No request file has been written yet: each is written as the first step of the t
 | SR-04 | Store | Run step timeline (redacted) | SYS-012 extension | not planned |
 | SR-05 | IAM | Identity lookup by email/phone/id with MFA status (masked) | SYS-024 | 4 |
 | SR-06 | Store | Notification template/test routes | none | not planned |
-| SR-07 | Store | List zones/entities that have a system default UI configuration | SYS-016 | 3 |
-| SR-08 | Store | Platform store lookup/list (id, name, kind, status) | SYS-019, SYS-024 | 3 |
+| SR-07 | Store | List zones/entities that have a system default UI configuration | SYS-016 | 3. FILED 2026-12-04: `/contracts/backend-requests/SYSTEM-REQ-2026-12-04-ui-default-configurations-list.md` (no list route exists, verified in `UiConfigurationController`) |
+| SR-08 | Store | Platform store lookup/list (id, name, kind, status) | SYS-019, SYS-024 | 3. FILED 2026-12-04: `/contracts/backend-requests/SYSTEM-REQ-2026-12-04-platform-store-lookup.md` (only `GET /stores/{storeId}` exists, verified in the route matrix and controllers) |
 | SR-09 | IAM | Platform staff invites (create, list, revoke) | later | 4+ |
 | SR-10 | IAM | Revoke another person's sessions/trusted devices | later | 4+ |
 | SR-11 | Store + IAM | Cross-domain audit read model | SYS-025 | 4+ |
