@@ -60,6 +60,11 @@ test('publishable keys: create with step-up, token shown once, revoke', async ({
   await expect(secret.getByText(TOKEN)).toBeVisible();
   await noSidewaysScroll(page);
   await page.screenshot({ path: testInfo.outputPath('publishable-keys-token.png'), fullPage: true });
+  // Copy used to throw (useNotify misuse, SYS-045 follow-up); either toast proves the handler ran (clipboard permission varies).
+  const copy = secret.getByRole('button', { name: 'Copy', exact: true });
+  await insideViewport(page, copy, 'the copy button');
+  await copy.click();
+  await expect(page.getByText(/^(Copied|Could not copy)$/)).toBeVisible();
   await secret.getByRole('checkbox', { name: 'I have stored it in a safe place' }).check();
   const done = secret.getByRole('button', { name: 'Done', exact: true });
   await insideViewport(page, done, 'the done button');

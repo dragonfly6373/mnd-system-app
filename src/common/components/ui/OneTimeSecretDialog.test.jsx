@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { NotificationProvider } from '../notifications/NotificationProvider.jsx';
 import { OneTimeSecretDialog } from './OneTimeSecretDialog.jsx';
 
@@ -15,6 +15,7 @@ function Host() {
 }
 
 describe('OneTimeSecretDialog', () => {
+  afterEach(cleanup);
   it('needs the explicit confirmation to close, and the value is gone from the DOM after', () => {
     render(<Host />);
     expect(screen.getByText('s3cr3t-value')).toBeTruthy();
@@ -28,5 +29,21 @@ describe('OneTimeSecretDialog', () => {
     expect(screen.queryByText('s3cr3t-value')).toBeNull();
     expect(document.body.innerHTML).not.toContain('s3cr3t-value');
     expect(screen.getByText('secret held: no')).toBeTruthy();
+  });
+
+  it("Copy writes the secret to the clipboard and confirms with a toast (SYS-045 follow-up)", async () => {
+    const writeText = vi.fn().mockResolvedValue();
+    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
+    render(<Host />);
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+    expect(await screen.findByText("Copied")).toBeTruthy();
+    expect(writeText).toHaveBeenCalledWith("s3cr3t-value");
+  });
+
+  it("Copy explains a clipboard failure instead of throwing", async () => {
+    Object.defineProperty(navigator, "clipboard", { value: { writeText: vi.fn().mockRejectedValue(new Error("denied")) }, configurable: true });
+    render(<Host />);
+    fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+    expect(await screen.findByText("Could not copy")).toBeTruthy();
   });
 });

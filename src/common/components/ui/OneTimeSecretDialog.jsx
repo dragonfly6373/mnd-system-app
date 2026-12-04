@@ -11,7 +11,7 @@ import { useNotify } from '../notifications/NotificationProvider.jsx';
  * closed. It cannot be dismissed by Escape, the backdrop or a close button: the person must confirm they stored it.
  */
 export function OneTimeSecretDialog({ title = 'Copy this secret now', label = 'Secret', secret, onConfirm }) {
-  const notify = useNotify();
+  const { notify } = useNotify();
   const [stored, setStored] = useState(false);
 
   const copy = async () => {
