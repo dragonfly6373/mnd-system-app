@@ -24,7 +24,7 @@
 | `/chat-reports`, `/chat-reports/:reportId` | Chat reports | `platform.chat.moderate` | ADMIN | SYS-015 not planned |
 | `/ui-defaults` | UI defaults | `platform.ui.defaults.manage` | NEW | SYS-016 |
 | `/health` | Service health | `Access.SESSION` (public route; plain-text liveness, SYS-006) | NEW | SYS-017 |
-| `/events` | Event outbox | needs a code (SR-03) | NEW | SYS-018 |
+| `/events` | Event outbox | `platform.workflows.read` or `operate` (SR-03 answered) | NEW | SYS-018 |
 | `/security/publishable-keys` | Publishable keys | `platform.api_keys.manage` | NEW | SYS-019 |
 | `/security/roles`, `/security/roles/:roleId`, `/security/audit` | Platform roles, audit | `platform.roles.grant` / `manage` | ADMIN | SYS-023 not planned |
 | `/security/mfa-reset` | MFA reset | `platform.iam.mfa.reset` | HERE (from admin) | SYS-021 [CUTOVER] |
@@ -64,7 +64,7 @@ Journey (resume): operator opens a failed run → reads state, last step, age �
 `GET /system/search-indexes` (`platform.search.read`): indexes with versions, `activeVersion`, newest `sync` and a masked one-line `error`. REAL, read-only. Reindex/full sync: NOT BUILT (proposal; no rebuild job writes these tables). The catalog search route `GET /search` is a storefront feature, not part of this app.
 
 ## 8. Domain: event outbox and recovery (SYS-018, SYS-031)
-The backend has `EventOutboxService.requeueDead(eventId)` and dead events logged at `CRITICAL outbox.dead`, but **no staff route to list or requeue events** (store SAD §13.1: "operator requeue … arrive with E13-T06"; no controller found). NEEDS SR-03 (store): `GET /system/events?state=dead|pending…` and `POST /system/events/{id}/requeue` with a platform permission (`platform.workflows.operate` or a new code) and an audit event. Until then `/events` is `unavailable` with the request reference.
+ANSWERED (SR-03, store ADR-090, `input/STORE-ANSWER-2026-12-04-event-outbox-operator-routes.md`). `GET /system/events?state=pending|processed|dead&type=&page=&limit=` (limit 1-100, default 20, page from 0, newest first; items without payload, `lastError` first line <= 200 chars) and `POST /system/events/{id}/requeue` (204; 404; 409 `DOMAIN_CONFLICT` with message prefix `eventNotDead:` = already handled). Screen on `platform.workflows.read` or `operate`, requeue on `operate`, no step-up (store ASSUMPTIONs). Not built: detail route, dashboard counts.
 
 ## 9. Domain: service health (SYS-017)
 `GET /health` (public, store-api and IAM `HealthController`) answers the plain text `ok` (no envelope, no detail); `/health/liveness` and `/health/readiness` (database) answer text and 503 (SYS-006, `specs/backend-contract-inventory.md` R6). It is liveness, so SYS-017 is a status chip in the shell footer, not a page. Flyway/schema versions: no route (rejected in the draft summary).
@@ -131,7 +131,7 @@ No request file has been written yet: each is written as the first step of the t
 | --- | --- | --- | --- | --- |
 | SR-01 | IAM | Register the system web app browser client (client id, redirect URIs, post-logout URIs, scopes) and answer the token-audience question (ADR-001 D4) | SYS-007 live sign-in | 2 |
 | SR-02 | IAM | Confirm the operator MFA enrollment page URL | SYS-010 | 2 (answered; target choice OPEN with the user) |
-| SR-03 | Store | List and requeue dead/pending outbox events (route, permission, audit) | SYS-018 | 3. FILED 2026-12-04: `/contracts/backend-requests/SYSTEM-REQ-2026-12-04-event-outbox-operator-routes.md` |
+| SR-03 | Store | List and requeue dead/pending outbox events (route, permission, audit) | SYS-018 | 3. ANSWERED 2026-12-04 (store run 39, ADR-090): `input/STORE-ANSWER-2026-12-04-event-outbox-operator-routes.md`; permission and no-step-up are store ASSUMPTIONs |
 | SR-04 | Store | Run step timeline (redacted) | SYS-012 extension | not planned |
 | SR-05 | IAM | Identity lookup by email/phone/id with MFA status (masked) | SYS-024 | 4 |
 | SR-06 | Store | Notification template/test routes | none | not planned |
