@@ -83,6 +83,19 @@ describe('sign-in (stubbed backend and issuer)', () => {
     expect(services.queryClient.getQueryCache().getAll()).toEqual([]);
   });
 
+  it('sign out asks the issuer to end its session after the local session and the cache are gone (D6)', async () => {
+    const tokenSource = fakeIssuer();
+    const { services } = renderApp({ tokenSource });
+    const seen = [];
+    tokenSource.endSession.mockImplementation(async () => {
+      seen.push({ token: services.sessionStore.getAccessToken(), cached: services.queryClient.getQueryCache().getAll().length });
+    });
+    fireEvent.click(await screen.findByRole('button', { name: 'Account' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }));
+    await waitFor(() => expect(tokenSource.endSession).toHaveBeenCalledTimes(1));
+    expect(seen).toEqual([{ token: null, cached: 0 }]);
+  });
+
   it('never writes the token to Storage, cookies or the URL', async () => {
     const setItem = vi.spyOn(Storage.prototype, 'setItem');
     renderApp({});

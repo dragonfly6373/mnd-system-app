@@ -21,6 +21,7 @@ export function fakeIssuer({ returnTo = '/', expiresInMs = 900_000 } = {}) {
       state: { returnTo },
     })),
     signOut: vi.fn(async () => {}),
+    endSession: vi.fn(async () => {}),
   };
 }
 

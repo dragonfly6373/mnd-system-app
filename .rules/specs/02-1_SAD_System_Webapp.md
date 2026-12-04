@@ -41,7 +41,7 @@
 | Current identity and grants | `GET /iam/me` | REAL (store and IAM); grants empty without MFA |
 | Step-up dialog (phone code or TOTP) | `POST /auth/step-up`, `/auth/step-up/completion`, `/auth/step-up/totp` | REAL; `/api/auth/step-up*` reaches store-api before and after the cutover (SYS-006 R2-R4; C-1 RESOLVED by user decision 2026-12-04 (D2): the gateway routes `/api/auth/step-up/**` to mnd-iam-api at the cutover; no client change) |
 | "Enroll MFA" explanation for a person with empty platform grants | `GET /iam/me`; enrollment is owned by IAM's own pages (`/auth/mfa` enrollment) | REAL; the link target is an IAM page (SR-02 ANSWERED 2026-12-03 by IAM: no issuer page exists; enrollment is JSON routes `/auth/mfa/enrollment`, reachable same-origin as `/api/auth/mfa/**` after a gateway rule; the choice of target is OPEN with the user, IAM recommends this app builds the screen; keep text-only guidance until decided) |
-| Sign out, session expiry | client-side + issuer logout | REAL (as admin) |
+| Sign out, session expiry | revoke + clear memory/cache + issuer end-session redirect (D6, SYS-042) | REAL (as admin) |
 | Trusted devices list and revoke (own) | `GET /auth/devices`, `DELETE /auth/devices/{deviceId}` | REAL-IAM; optional (SYS-010) |
 
 ## 4. Domain: platform home (SYS-011)

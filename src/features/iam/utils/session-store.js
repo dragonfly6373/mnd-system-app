@@ -233,13 +233,17 @@ export function createSessionStore({
       establish({ token: trimmed, subject: claims.sub ?? null, expiresAt: jwtExpiry(trimmed) });
     },
 
-    /** Client-side: the refresh token is revoked (best effort) and dropped; the issuer session is not ended. */
+    /**
+     * Full sign-out (D6): the session ends locally first (access token gone, the app's query cache is cleared by the
+     * services wiring), then the token source revokes the refresh token and redirects to the issuer's end-session.
+     * A failure of either step is swallowed: the person is signed out here either way.
+     */
     async logout() {
       signedOut(SessionStatus.LOGGED_OUT);
       try {
-        await tokenSource.signOut();
+        await (tokenSource.endSession ? tokenSource.endSession() : tokenSource.signOut());
       } catch {
-        // nothing held locally
+        // the local session is already gone; the issuer session may remain (the sign-in page explains this)
       }
     },
 

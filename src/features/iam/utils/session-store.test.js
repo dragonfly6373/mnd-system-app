@@ -108,6 +108,26 @@ describe('session store', () => {
     expect(store.getSnapshot().status).toBe('expired');
   });
 
+  it('logout ends the session locally, then asks the source to end the issuer session (D6)', async () => {
+    const endSession = vi.fn(async () => {});
+    const { store, tokenSource, replaceUrl } = setup({ source: { endSession } });
+    await store.start({ url: at('/auth/callback?code=c'), replaceUrl });
+    const statusAtRedirect = [];
+    endSession.mockImplementation(async () => { statusAtRedirect.push(store.getSnapshot().status, store.getAccessToken()); });
+    await store.logout();
+    expect(statusAtRedirect).toEqual(['logged-out', null]);
+    expect(endSession).toHaveBeenCalledTimes(1);
+    expect(tokenSource.signOut).not.toHaveBeenCalled();
+  });
+
+  it('logout still ends the session when the end-session step fails', async () => {
+    const { store, replaceUrl } = setup({ source: { endSession: vi.fn(async () => { throw new Error('no end_session_endpoint'); }) } });
+    await store.start({ url: at('/auth/callback?code=c'), replaceUrl });
+    await expect(store.logout()).resolves.toBeUndefined();
+    expect(store.getSnapshot().status).toBe('logged-out');
+    expect(store.getAccessToken()).toBeNull();
+  });
+
   it('logout is client-side, forgets the token and clears the source', async () => {
     const { store, tokenSource, replaceUrl } = setup();
     await store.start({ url: at('/auth/callback?code=c'), replaceUrl });

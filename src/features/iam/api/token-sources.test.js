@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createDevTokenSource, createOidcTokenSource, createTokenSource, createUnavailableTokenSource } from './token-sources.js';
 
-const config = { enabled: true, issuer: 'https://iam.test', clientId: 'system-web', scope: 'openid email profile', redirectUri: 'https://system.test/auth/callback', devMode: false };
+const config = { enabled: true, issuer: 'https://iam.test', clientId: 'system-web', scope: 'openid email profile', redirectUri: 'https://system.test/auth/callback', postLogoutRedirectUri: 'https://system.test/', devMode: false };
 
 describe('token sources', () => {
   it('picks the source from the configuration', () => {
@@ -57,6 +57,71 @@ describe('token sources', () => {
     const manager = { revokeTokens: vi.fn(async () => { throw new Error('no revocation endpoint'); }), removeUser: vi.fn(async () => {}) };
     await createOidcTokenSource(config, { userManager: manager }).signOut();
     expect(manager.removeUser).toHaveBeenCalled();
+  });
+
+  describe('endSession (D6 full sign-out)', () => {
+    const signedInManager = (overrides = {}) => ({
+      signinCallback: vi.fn(async () => ({ access_token: 'AT', id_token: 'IDT-1', refresh_token: 'RT-1', expires_at: 1_800_000_000, profile: { sub: 'u-1' }, state: {} })),
+      revokeTokens: vi.fn(async () => {}),
+      removeUser: vi.fn(async () => {}),
+      signoutRedirect: vi.fn(async () => {}),
+      ...overrides,
+    });
+    const callback = new URL('https://system.test/auth/callback?code=1');
+
+    it('revokes, drops the user, then redirects with the ID token hint and the post-logout URI, in that order', async () => {
+      const manager = signedInManager();
+      const source = createOidcTokenSource(config, { userManager: manager });
+      await source.completeSignIn(callback);
+      await source.endSession();
+      expect(manager.signoutRedirect).toHaveBeenCalledWith({ id_token_hint: 'IDT-1', post_logout_redirect_uri: 'https://system.test/' });
+      const order = (fn) => fn.mock.invocationCallOrder[0];
+      expect(order(manager.revokeTokens)).toBeLessThan(order(manager.removeUser));
+      expect(order(manager.removeUser)).toBeLessThan(order(manager.signoutRedirect));
+    });
+
+    it('still redirects when revocation fails', async () => {
+      const manager = signedInManager({ revokeTokens: vi.fn(async () => { throw new Error('offline'); }) });
+      const source = createOidcTokenSource(config, { userManager: manager });
+      await source.completeSignIn(callback);
+      await source.endSession();
+      expect(manager.signoutRedirect).toHaveBeenCalledWith({ id_token_hint: 'IDT-1', post_logout_redirect_uri: 'https://system.test/' });
+    });
+
+    it('keeps the ID token of a non-renewable session in the source (memory) for the hint', async () => {
+      const manager = signedInManager({ signinCallback: vi.fn(async () => ({ access_token: 'AT', id_token: 'IDT-2', expires_at: 1_800_000_000, profile: { sub: 'u-1' }, state: {} })) });
+      const source = createOidcTokenSource(config, { userManager: manager });
+      const result = await source.completeSignIn(callback);
+      expect(JSON.stringify(result)).not.toContain('IDT-2');
+      await source.endSession();
+      expect(manager.signoutRedirect).toHaveBeenCalledWith({ id_token_hint: 'IDT-2', post_logout_redirect_uri: 'https://system.test/' });
+    });
+
+    it('uses the ID token of the latest renewal', async () => {
+      const manager = signedInManager({ signinSilent: vi.fn(async () => ({ access_token: 'AT-2', id_token: 'IDT-3', refresh_token: 'RT-2', expires_at: 1_800_000_600, profile: { sub: 'u-1' } })) });
+      const source = createOidcTokenSource(config, { userManager: manager });
+      await source.completeSignIn(callback);
+      await source.renew();
+      await source.endSession();
+      expect(manager.signoutRedirect.mock.calls[0][0].id_token_hint).toBe('IDT-3');
+    });
+
+    it('redirects without a hint when no ID token is known, and a plain signOut() never redirects', async () => {
+      const manager = signedInManager();
+      const source = createOidcTokenSource(config, { userManager: manager });
+      await source.signOut();
+      expect(manager.signoutRedirect).not.toHaveBeenCalled();
+      await source.endSession();
+      expect(manager.signoutRedirect).toHaveBeenCalledWith({ post_logout_redirect_uri: 'https://system.test/' });
+    });
+
+    it('never writes the ID token to browser storage', async () => {
+      const spy = vi.spyOn(Storage.prototype, 'setItem');
+      const source = createOidcTokenSource(config, { userManager: signedInManager() });
+      await source.completeSignIn(callback);
+      expect(spy.mock.calls.flat().join(' ')).not.toContain('IDT-1');
+      spy.mockRestore();
+    });
   });
 
   it('a renewal without an access token fails', async () => {

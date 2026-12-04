@@ -27,6 +27,8 @@ export function readOidcConfig(env = import.meta.env, origin = globalThis.locati
     clientId,
     scope,
     redirectUri: `${origin}/auth/callback`,
+    // Where the issuer sends the person after the end-session (user decision 2026-12-04 (D6)); must be registered for `system-web`.
+    postLogoutRedirectUri: (env.VITE_OIDC_POST_LOGOUT_REDIRECT_URI ?? '').trim() || `${origin}/`,
     devMode: Boolean(env.DEV),
   };
 }

@@ -31,8 +31,15 @@ describe('readOidcConfig', () => {
       clientId: 'mnd-system',
       scope: 'openid email profile',
       redirectUri: 'https://system.test/auth/callback',
+      postLogoutRedirectUri: 'https://system.test/',
       devMode: false,
     });
+  });
+
+  it('the post-logout redirect URI defaults to the app root and can be set (D6)', () => {
+    const base = { VITE_OIDC_ISSUER: 'https://idp.test', VITE_OIDC_CLIENT_ID: 'c' };
+    expect(readOidcConfig(base, 'https://system.test').postLogoutRedirectUri).toBe('https://system.test/');
+    expect(readOidcConfig({ ...base, VITE_OIDC_POST_LOGOUT_REDIRECT_URI: ' https://system.test/bye ' }, 'https://system.test').postLogoutRedirectUri).toBe('https://system.test/bye');
   });
 });
 
