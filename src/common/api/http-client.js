@@ -36,8 +36,11 @@ async function readEnvelope(response) {
  * @param {object} [options]
  * @param {string} [options.baseUrl]  Prefix for every path, e.g. "/api" (dev proxy) or an absolute gateway URL.
  * @param {() => (string|null|Promise<string|null>)} [options.getAccessToken]  In-memory user token; null when signed out.
- * @param {(error: ApiRequestError, context: { accessToken: string|null }) => void} [options.onUnauthorized]
- *   Plain callback for 401s, with the bearer token the request carried (TASK-004 owns the session flow).
+ * @param {(error: ApiRequestError, context: { accessToken: string|null, retryable: boolean, retried: boolean }) => (boolean|void|Promise<boolean|void>)} [options.onUnauthorized]
+ *   Callback for 401s, with the bearer token the request carried (the session flow owns what it means). If it
+ *   resolves to `true` and `retryable`, the request is sent ONCE more with the then-current session token. A request
+ *   is not `retryable` when it already is the retry, carries an explicit Authorization header (a challenge token) or an
+ *   `X-Step-Up-Token` proof (single use): its 401 is thrown as is.
  * @param {(error: ApiRequestError, context: { method: string, path: string }) => void} [options.onForbidden]
  *   Plain callback for 403s, with the request's method and path (without base URL or query). The app uses it to
  *   refresh the caller's permissions, which may have changed (TASK-020).
@@ -56,7 +59,11 @@ export function createHttpClient({
    * @returns {Promise<{ data: any, meta: { total: number, page: number, limit: number, cursor?: string } | null }>}
    * @throws {ApiRequestError} for every non-2xx response and network failure; rethrows aborts unchanged.
    */
-  async function request(method, path, { query, body, headers, signal, binary = false, text = false } = {}) {
+  function request(method, path, options) {
+    return attempt(method, path, options, false);
+  }
+
+  async function attempt(method, path, { query, body, headers, signal, binary = false, text = false } = {}, isRetry = false) {
     // Programming errors (bad path, secret credential) throw before the network `try`, so they are never
     // mislabelled as network failures (which the query layer would retry).
     const url = buildUrl(baseUrl, path, query);
@@ -120,8 +127,16 @@ export function createHttpClient({
       errors: envelope?.errors ?? [],
       requestId,
     });
-    // The token that was sent lets the session ignore a late 401 from an older session or a challenge step.
-    if (error.kind === ErrorKind.UNAUTHORIZED) onUnauthorized?.(error, { accessToken: token || null });
+    // The token that was sent lets the session ignore a late 401 from an older session or a challenge step, renew once,
+    // and ask for ONE retry with the then-current token (never for a step-up proof, which is single use).
+    if (error.kind === ErrorKind.UNAUTHORIZED) {
+      const retryable = !isRetry && !explicitAuth && !requestHeaders.has('X-Step-Up-Token') && !signal?.aborted;
+      const verdict = await onUnauthorized?.(error, { accessToken: token || null, retryable, retried: isRetry });
+      if (verdict === true && retryable) {
+        const next = await getAccessToken();
+        if (next && next !== token) return attempt(method, path, { query, body, headers, signal, binary, text }, true);
+      }
+    }
     if (error.kind === ErrorKind.FORBIDDEN) onForbidden?.(error, { method, path });
     throw error;
   }

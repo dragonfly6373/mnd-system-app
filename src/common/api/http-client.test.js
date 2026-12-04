@@ -123,7 +123,7 @@ describe('createHttpClient: failures', () => {
     expect(error).toMatchObject({ kind: ErrorKind.UNAUTHORIZED, status: 401, requestId: 'req-from-server' });
     expect(error.message).toBe('A valid bearer credential is required');
     expect(onUnauthorized).toHaveBeenCalledTimes(1);
-    expect(onUnauthorized).toHaveBeenCalledWith(error, { accessToken: 'session-1' });
+    expect(onUnauthorized).toHaveBeenCalledWith(error, { accessToken: 'session-1', retryable: true, retried: false });
   });
 
   it('403: forbidden kind, notifies onForbidden with method and path, and does not trigger the 401 session flow', async () => {
@@ -260,5 +260,67 @@ describe('multipart uploads', () => {
     expect(created.lastCall().init.body).toBe(form);
     expect(created.lastCall().headers.get('Content-Type')).toBeNull();
     expect(created.lastCall().headers.get('Authorization')).toBe('Bearer t');
+  });
+});
+
+describe('createHttpClient: 401 retry (renewal race, run 8)', () => {
+  const unauthorized = () => failure(401, [{ code: ApiErrorCode.VALIDATION_ERROR, message: 'expired' }]);
+  const success = () => envelope(200, { data: { ok: true }, meta: null, errors: [] });
+
+  /** A client whose token can change, with a fetch that answers from `answers` in order. */
+  function retrySetup({ answers, onUnauthorized }) {
+    const state = { token: 'AT-1' };
+    const fetchImpl = vi.fn(async () => answers.shift()());
+    const client = createHttpClient({ baseUrl: '/api', getAccessToken: () => state.token, onUnauthorized, fetchImpl, createRequestId: () => 'req-1' });
+    const bearers = () => fetchImpl.mock.calls.map(([, init]) => init.headers.get('Authorization'));
+    return { client, state, fetchImpl, bearers };
+  }
+
+  it('retries ONCE with the new token when the callback resolves true, and returns the retry result', async () => {
+    let setupRef;
+    const onUnauthorized = vi.fn(async () => { setupRef.state.token = 'AT-2'; return true; });
+    setupRef = retrySetup({ answers: [unauthorized, success], onUnauthorized });
+    await expect(setupRef.client.post('/system/x', { a: 1 })).resolves.toEqual({ data: { ok: true }, meta: null });
+    expect(setupRef.bearers()).toEqual(['Bearer AT-1', 'Bearer AT-2']);
+    expect(setupRef.fetchImpl.mock.calls[1][1].body).toBe('{"a":1}'); // the body is sent again
+    expect(onUnauthorized).toHaveBeenCalledTimes(1);
+  });
+
+  it('a 401 on the retry is thrown, marked retried, and is not retried again', async () => {
+    let ref;
+    const onUnauthorized = vi.fn(async (_e, { retried }) => { if (!retried) ref.state.token = 'AT-2'; return !retried; });
+    ref = retrySetup({ answers: [unauthorized, unauthorized, success], onUnauthorized });
+    const error = await rejection(ref.client.get('/system/x'));
+    expect(error.kind).toBe(ErrorKind.UNAUTHORIZED);
+    expect(ref.fetchImpl).toHaveBeenCalledTimes(2);
+    expect(onUnauthorized.mock.calls.map(([, ctx]) => ctx)).toEqual([
+      { accessToken: 'AT-1', retryable: true, retried: false },
+      { accessToken: 'AT-2', retryable: false, retried: true },
+    ]);
+  });
+
+  it('never retries a request that carries a step-up proof', async () => {
+    const onUnauthorized = vi.fn(async () => true);
+    const { client, fetchImpl } = retrySetup({ answers: [unauthorized, success], onUnauthorized });
+    const error = await rejection(client.post('/system/keys', {}, { headers: { 'X-Step-Up-Token': 'proof-1' } }));
+    expect(error.kind).toBe(ErrorKind.UNAUTHORIZED);
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(onUnauthorized.mock.calls[0][1]).toMatchObject({ retryable: false });
+  });
+
+  it('never retries a request with an explicit Authorization header (a challenge token)', async () => {
+    const onUnauthorized = vi.fn(async () => true);
+    const { client, fetchImpl } = retrySetup({ answers: [unauthorized, success], onUnauthorized });
+    await rejection(client.get('/x', { headers: { Authorization: 'Bearer challenge' } }));
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not retry when the callback says no, or when the token did not change', async () => {
+    const no = retrySetup({ answers: [unauthorized, success], onUnauthorized: vi.fn(async () => false) });
+    await rejection(no.client.get('/x'));
+    expect(no.fetchImpl).toHaveBeenCalledTimes(1);
+    const same = retrySetup({ answers: [unauthorized, success], onUnauthorized: vi.fn(async () => true) });
+    await rejection(same.client.get('/x'));
+    expect(same.fetchImpl).toHaveBeenCalledTimes(1);
   });
 });

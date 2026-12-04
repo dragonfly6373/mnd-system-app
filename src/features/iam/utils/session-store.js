@@ -67,6 +67,7 @@ export function createSessionStore({
   let returnTo = '/';
   let expiryTimer = null;
   let renewTimer = null;
+  let canRenew = false; // the current session has a refresh token and a source that can renew
   let renewing = null; // the single in-flight renewal
   let generation = 0; // bumped when a session ends, so a late renewal result cannot revive it
   let started = false;
@@ -79,6 +80,7 @@ export function createSessionStore({
 
   function clearSession() {
     accessToken = null;
+    canRenew = false;
     generation += 1;
     renewing = null;
     if (expiryTimer !== null) timers.clear(expiryTimer);
@@ -149,6 +151,7 @@ export function createSessionStore({
       return;
     }
     accessToken = token;
+    canRenew = renewable && typeof tokenSource.renew === 'function';
     if (Number.isFinite(expiresAtMs)) {
       const delay = Math.min(Math.max(0, expiresAtMs - expirySkewMs - now()), MAX_TIMER_MS);
       expiryTimer = timers.set(() => {
@@ -248,12 +251,31 @@ export function createSessionStore({
     },
 
     /**
-     * HTTP client `onUnauthorized`. Expires the session only when the rejected request carried the CURRENT
-     * session token, so a late 401 from an older session cannot sign out a new one.
+     * HTTP client `onUnauthorized`. Resolves to `true` when the request should be sent once more with the current token.
+     *  - Not signed in, or no token on the request: nothing to do.
+     *  - The 401 carried an OLDER token (a renewal happened since): the current token is probably fine, so retry with it.
+     *  - The 401 carried the CURRENT token: try ONE renewal (the single in-flight `renew()` is shared) and retry with the
+     *    new token. The session ends only when the session cannot renew, the renewal fails, or the retry is also a 401
+     *    (`retried`). A request that must not be repeated (`retryable: false`, e.g. a single-use step-up proof) still
+     *    renews the session but is not retried.
+     * @returns {Promise<boolean>}
      */
-    handleUnauthorized(_error, { accessToken: usedToken } = {}) {
-      if (state.status !== SessionStatus.AUTHENTICATED || !usedToken || usedToken !== accessToken) return;
-      expire();
+    async handleUnauthorized(_error, { accessToken: usedToken, retryable = true, retried = false } = {}) {
+      if (state.status !== SessionStatus.AUTHENTICATED || !usedToken) return false;
+      if (usedToken !== accessToken) return retryable; // an older session or token: never ends the current one
+      if (retried || !canRenew) {
+        expire();
+        return false;
+      }
+      const renewed = await renew();
+      if (state.status !== SessionStatus.AUTHENTICATED) return false; // the session ended meanwhile (renew() itself, or a sign-out)
+      if (!renewed) {
+        // renew() may have scheduled another attempt; this 401 is the proof the token is dead, so end the session.
+        signedOut(SessionStatus.EXPIRED, { step: 'renew', error: _error });
+        void Promise.resolve(tokenSource.signOut()).catch(() => {}); // drop the refresh token
+        return false;
+      }
+      return retryable;
     },
   };
 }

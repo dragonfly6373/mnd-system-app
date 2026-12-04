@@ -9,6 +9,13 @@ import { createAppRouter } from './routes/router.jsx';
 import { createAppServices } from './services.js';
 
 let runtime = null;
+let browserRouter = null;
+
+/** The browser router, created once per page load (a test that injects only services gets this one). */
+export function getAppRouter() {
+  browserRouter ??= createAppRouter();
+  return browserRouter;
+}
 
 /** @returns {{ services: ReturnType<typeof createAppServices>, router: ReturnType<typeof createAppRouter> }} */
 export function getAppRuntime() {
@@ -16,7 +23,7 @@ export function getAppRuntime() {
     const services = createAppServices();
     // The issuer redirect must be processed before the first render, or the guards would send /auth/callback to sign-in.
     startSession(services);
-    runtime = { services, router: createAppRouter() };
+    runtime = { services, router: getAppRouter() };
   }
   return runtime;
 }
@@ -32,4 +39,5 @@ export function startSession(services) {
 /** Test only: forget the cached runtime. */
 export function resetAppRuntimeForTests() {
   runtime = null;
+  browserRouter = null;
 }

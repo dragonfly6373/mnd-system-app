@@ -99,13 +99,21 @@ describe('session store', () => {
     expect(store.getAccessToken()).toBeNull();
   });
 
-  it('a 401 for the current token expires the session; a late 401 of an older token does not', async () => {
+  it('a 401 for the current token of a session that cannot renew expires it; a late 401 of an older token does not', async () => {
     const { store, replaceUrl } = setup();
     await store.start({ url: at('/auth/callback?code=c'), replaceUrl });
-    store.handleUnauthorized(null, { accessToken: 'OLD' });
+    await expect(store.handleUnauthorized(null, { accessToken: 'OLD' })).resolves.toBe(true); // retry with the current token
     expect(store.getSnapshot().status).toBe('authenticated');
-    store.handleUnauthorized(null, { accessToken: 'AT-1' });
+    await expect(store.handleUnauthorized(null, { accessToken: 'AT-1' })).resolves.toBe(false);
     expect(store.getSnapshot().status).toBe('expired');
+  });
+
+  it('a 401 without a token on the request, or after the session ended, changes nothing', async () => {
+    const { store, replaceUrl } = setup();
+    await expect(store.handleUnauthorized(null, { accessToken: 'AT-1' })).resolves.toBe(false); // anonymous
+    await store.start({ url: at('/auth/callback?code=c'), replaceUrl });
+    await expect(store.handleUnauthorized(null, { accessToken: null })).resolves.toBe(false);
+    expect(store.getSnapshot().status).toBe('authenticated');
   });
 
   it('logout ends the session locally, then asks the source to end the issuer session (D6)', async () => {
@@ -181,6 +189,71 @@ describe('session store', () => {
       expect(ctx.timers.pending[0]).toBeNull(); // the old expiry timer was replaced
       expect(ctx.timers.pending.slice(-2).map((t) => t.delay)).toEqual([1_200_000 - 5_000, 1_200_000 - 60_000]);
       expect(JSON.stringify(ctx.store.getSnapshot())).not.toContain('AT-2');
+    });
+
+    describe('a 401 for the current token (renewal race, run 8)', () => {
+      const AT2 = { accessToken: 'AT-2', expiresAt: later(1_200_000), subject: 'id-1', renewable: true };
+      const signedIn = async (renew) => {
+        const ctx = setup({ source: renewable(renew) });
+        await ctx.store.start({ url: at('/auth/callback?code=c'), replaceUrl: ctx.replaceUrl });
+        return ctx;
+      };
+
+      it('renews once, keeps the session and asks for a retry', async () => {
+        const renew = vi.fn(async () => AT2);
+        const { store } = await signedIn(renew);
+        await expect(store.handleUnauthorized(null, { accessToken: 'AT-1' })).resolves.toBe(true);
+        expect(renew).toHaveBeenCalledTimes(1);
+        expect(store.getSnapshot().status).toBe('authenticated');
+        expect(store.getAccessToken()).toBe('AT-2');
+      });
+
+      it('shares the in-flight renewal instead of starting another', async () => {
+        let resolve;
+        const renew = vi.fn(() => new Promise((r) => { resolve = r; }));
+        const { store } = await signedIn(renew);
+        const first = store.handleUnauthorized(null, { accessToken: 'AT-1' });
+        const second = store.handleUnauthorized(null, { accessToken: 'AT-1' });
+        resolve(AT2);
+        await expect(Promise.all([first, second])).resolves.toEqual([true, true]);
+        expect(renew).toHaveBeenCalledTimes(1);
+      });
+
+      it('ends the session with the renew step, and drops the refresh token, when the renewal fails', async () => {
+        const renew = vi.fn(async () => { throw new Error('invalid_grant'); });
+        const { store, tokenSource } = await signedIn(renew);
+        await expect(store.handleUnauthorized(null, { accessToken: 'AT-1' })).resolves.toBe(false);
+        expect(store.getSnapshot()).toMatchObject({ status: 'expired', failure: { step: 'renew' } });
+        expect(store.getAccessToken()).toBeNull();
+        expect(tokenSource.signOut).toHaveBeenCalled();
+      });
+
+      it('a 401 on the retry (retried) ends the session without another renewal', async () => {
+        const renew = vi.fn(async () => AT2);
+        const { store } = await signedIn(renew);
+        await store.handleUnauthorized(null, { accessToken: 'AT-1' });
+        await expect(store.handleUnauthorized(null, { accessToken: 'AT-2', retried: true })).resolves.toBe(false);
+        expect(renew).toHaveBeenCalledTimes(1);
+        expect(store.getSnapshot().status).toBe('expired');
+      });
+
+      it('a late 401 of an older token retries with the current one and does not renew or end the session', async () => {
+        const renew = vi.fn(async () => AT2);
+        const { store } = await signedIn(renew);
+        await store.handleUnauthorized(null, { accessToken: 'AT-1' }); // now AT-2 is current
+        renew.mockClear();
+        await expect(store.handleUnauthorized(null, { accessToken: 'AT-1' })).resolves.toBe(true);
+        expect(renew).not.toHaveBeenCalled();
+        expect(store.getSnapshot().status).toBe('authenticated');
+      });
+
+      it('a request that must not be repeated (step-up proof) still renews the session but is not retried', async () => {
+        const renew = vi.fn(async () => AT2);
+        const { store } = await signedIn(renew);
+        await expect(store.handleUnauthorized(null, { accessToken: 'AT-1', retryable: false })).resolves.toBe(false);
+        expect(store.getAccessToken()).toBe('AT-2');
+        await expect(store.handleUnauthorized(null, { accessToken: 'OLD', retryable: false })).resolves.toBe(false);
+      });
     });
 
     it('runs one renewal at a time', async () => {

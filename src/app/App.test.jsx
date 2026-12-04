@@ -73,6 +73,27 @@ describe('sign-in (stubbed backend and issuer)', () => {
     expect(await screen.findByText('Your session expired. Sign in again to continue.')).toBeTruthy();
   });
 
+  it('a 401 for the current token renews once and retries once with the new token (renewal race)', async () => {
+    const tokenSource = fakeIssuer();
+    const first = tokenSource.completeSignIn.getMockImplementation();
+    tokenSource.completeSignIn.mockImplementation(async (url) => ({ ...(await first(url)), renewable: true }));
+    tokenSource.renew = vi.fn(async () => ({ accessToken: 'AT-2', expiresAt: new Date(Date.now() + 900_000).toISOString(), subject: 'i1', renewable: true }));
+    const bearers = [];
+    const { services } = renderApp({
+      tokenSource,
+      handlers: {
+        'GET /iam/me': (request) => {
+          bearers.push(request.headers.get('Authorization'));
+          return bearers.length === 1 ? fail(401, 'UNAUTHORIZED', 'expired') : ok(meResponse());
+        },
+      },
+    });
+    expect(await screen.findByText(/Platform permissions:/)).toBeTruthy();
+    expect(bearers).toEqual(['Bearer AT-1', 'Bearer AT-2']);
+    expect(tokenSource.renew).toHaveBeenCalledTimes(1);
+    expect(services.sessionStore.getSnapshot().status).toBe('authenticated');
+  });
+
   it('sign out clears the cache and shows the signed-out notice at sign-in', async () => {
     const { services, router } = renderApp({});
     fireEvent.click(await screen.findByRole('button', { name: 'Account' }));
