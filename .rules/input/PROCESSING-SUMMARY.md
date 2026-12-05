@@ -79,3 +79,12 @@ These real platform routes have no section in the draft. Each is in the SAD:
 - Items for this app: 9 (POS clients stay out of SYS-022: CONFIRMED), 10 (MFA reset asks for the typed IAM identity id `sub` until SR-05: CONFIRMED), 8 (information: browser-client self-registration stays in IAM configuration only; SYS-022 has no self-registration option).
 - Markers replaced with "confirmed by user decision 2026-12-05 (batch)": SYS-022 ledger (POS) and SYS-021 ledger (identity id). Backlog proposals stay proposals: IAM client list route, POS registration, SYS-024 after SR-05.
 - Other items of the batch concern IAM, notification, admin, store and market; no action here. Docs only, no tests run (full suite: not run, scoped per testing plan).
+
+## 6. Intake, run 17 (2026-12-05)
+
+- Copied `SYSTEM-DECISION-2026-12-05-stack-apply-adr103-lifetimes.md` (user) to `input/`; the original stays in `/contracts/system-notes/`.
+- Items for this app: 9/11 (CORRECTION of batch item 11: `system-web` KEEPS silent renewal with refresh tokens, decision D1 of 2026-12-04, `IAM_CLIENTS_BROWSER_1_REFRESH_TOKENS=true`; only `admin-web` gets none). The correction is recorded next to item 11 in the `input/` copy of the batch. No ledger, README, ADR or SAD line says that system-web gets no refresh token (ADR-001 D1 amendment and SAD line 146 already say it renews); nothing else to fix.
+- 3 (client id `system-web`): CONFIRMED. 8 (lifetimes idle 8 h / absolute 7 d): CONFIRMED for now; revisit after the rehearsal. Information: the mnd-dev rehearsal layer is applied on the host; system-webapp is served at `https://system.mnd.localhost:8443` with same-origin `/api`, built with `VITE_IAM_ROUTES_LIVE` from `SYSTEM_IAM_ROUTES_LIVE`.
+- Markers: no "ASSUMPTION (needs user confirmation)" marker in this repo is about the client id, the lifetimes or the stack layer, so none was replaced. A confirmation note was added to ADR-001 (client registration bullet).
+- Markers that remain (unrelated to this decision, still open): ADR-001:3; ADR-002:68,69; tasks/README.md:11,12 (row 1 on line 8 mentions it too); completed tasks SYS-006:33, SYS-008:35,36, SYS-009:35, SYS-010:33, SYS-011:31,32, SYS-016:31,32,46, SYS-017:30,31, SYS-019:37,38,51, SYS-033:33,34,35, SYS-045:33,34,35; specs/shared-code-ledger.md:18. Full list: `grep -rn "ASSUMPTION (needs user confirmation)" .rules`.
+- Docs only, no tests run (full suite: not run, scoped per testing plan).
