@@ -780,6 +780,39 @@ progress {
   }
 }
 
+/* Read-only secret with an icon-only copy button inside its right edge (CopyableSecretField). */
+.copyable-secret {
+  position: relative;
+  inline-size: 100%;
+}
+
+.copyable-secret__input {
+  padding-inline-end: calc(var(--control-height) + var(--space-2));
+  text-overflow: ellipsis;
+}
+
+.copyable-secret__action {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: var(--space-1);
+  display: flex;
+  align-items: center;
+}
+
+.copyable-secret__action .button--icon {
+  min-block-size: 0;
+  block-size: calc(var(--control-height) - var(--space-2));
+  inline-size: calc(var(--control-height) - var(--space-2));
+  border-color: transparent;
+  box-shadow: none;
+}
+
+.copyable-secret__action .tooltip {
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+  transform: none;
+}
+
 /* Input with an attached action (e.g. a search field's clear button). */
 .input-with-action {
   display: flex;

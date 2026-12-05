@@ -72,7 +72,7 @@ describe('Client provisioning screen (SYS-022)', () => {
     await verify();
 
     const secretDialog = await dialog('Copy the client secret now');
-    expect(within(secretDialog).getByText(SECRET)).toBeTruthy();
+    expect(within(secretDialog).getByDisplayValue(SECRET)).toBeTruthy();
     expect(within(secretDialog).getByText(/will not be shown again/i)).toBeTruthy();
     expect(posts.filter((p) => p.body).map((p) => [p.proof, p.body])).toEqual([
       [null, { clientId: 'store-api', scopes: ['iam.store_directory.write', 'iam.step_up.consume'] }],
@@ -121,7 +121,7 @@ describe('Client provisioning screen (SYS-022)', () => {
     await screen.findByRole('heading', { name: "Confirm it's you" });
     fireEvent.click(within(screen.getByRole('dialog', { name: "Confirm it's you" })).getByRole('button', { name: 'Cancel' }));
     expect(await screen.findByText('Verification was cancelled. Nothing was changed.')).toBeTruthy();
-    expect(screen.queryByText(SECRET)).toBeNull();
+    expect(screen.queryByDisplayValue(SECRET)).toBeNull();
   });
 
   it('registers a Mini App client with no secret dialog, and a second click sends one request', async () => {
@@ -155,7 +155,7 @@ describe('Client provisioning screen (SYS-022)', () => {
     expect(proofs).toEqual([]);
     fireEvent.click(within(confirm).getByRole('button', { name: 'Rotate secret' }));
     await verify();
-    expect(within(await dialog('Copy the client secret now')).getByText(SECRET)).toBeTruthy();
+    expect(within(await dialog('Copy the client secret now')).getByDisplayValue(SECRET)).toBeTruthy();
     expect(proofs).toEqual([null, 'proof-1']);
   });
 

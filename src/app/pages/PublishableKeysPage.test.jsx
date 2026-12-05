@@ -78,7 +78,7 @@ describe('Publishable keys screen (SYS-019)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Verify' }));
 
     const secretDialog = await dialog('Copy the publishable key now');
-    expect(within(secretDialog).getByText(TOKEN)).toBeTruthy();
+    expect(within(secretDialog).getByDisplayValue(TOKEN)).toBeTruthy();
     expect(posts.map((p) => p.proof)).toEqual([null, 'proof-1']);
     expect(posts[1].body).toEqual({ title: 'Storefront', salesChannelIds: ['c1', 'c2'] });
     // The one-time token is in no cache while it is shown, and the list was refreshed.

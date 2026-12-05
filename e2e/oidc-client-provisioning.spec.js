@@ -59,12 +59,12 @@ test('client provisioning: service client with step-up, secret shown once, then 
   await verify(page, 'service');
 
   const secret = page.getByRole('dialog', { name: 'Copy the client secret now' });
-  await expect(secret.getByText(SECRET)).toBeVisible();
+  await expect(secret.getByRole('textbox', { name: /^Client secret of / })).toHaveValue(SECRET);
   await expect(secret.getByText('It will not be shown again and cannot be read back.', { exact: false })).toBeVisible();
   await noSidewaysScroll(page);
   expect(await axeViolations(page), 'axe on the secret dialog').toEqual([]);
   await page.screenshot({ path: testInfo.outputPath('client-secret.png'), fullPage: true });
-  await click(page, secret.getByRole('button', { name: 'Copy', exact: true }), 'the copy button');
+  await click(page, secret.getByRole('button', { name: /^Copy client secret of / }), 'the copy button');
   await expect(page.getByText(/^(Copied|Could not copy)$/)).toBeVisible();
   await secret.getByRole('checkbox', { name: 'I have stored it in a safe place', exact: true }).check();
   await click(page, secret.getByRole('button', { name: 'Done', exact: true }), 'the done button');
@@ -109,7 +109,7 @@ test('client provisioning: Mini App client (no secret) and secret rotation', asy
   await click(page, page.getByRole('dialog', { name: 'Rotate this client secret?' }).getByRole('button', { name: 'Rotate secret', exact: true }), 'the rotate confirm button');
   await verify(page, 'rotation');
   const secret = page.getByRole('dialog', { name: 'Copy the client secret now' });
-  await expect(secret.getByText(SECRET)).toBeVisible();
+  await expect(secret.getByRole('textbox', { name: /^Client secret of / })).toHaveValue(SECRET);
   await noSidewaysScroll(page);
   expect(await axeViolations(page), 'axe on the rotated secret').toEqual([]);
   await secret.getByRole('checkbox', { name: 'I have stored it in a safe place', exact: true }).check();
