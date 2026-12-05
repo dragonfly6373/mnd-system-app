@@ -753,6 +753,61 @@ progress {
   color: var(--color-text);
 }
 
+/* Vertical tabs (Tabs orientation="vertical"): a left column and the panel on its right; stacked below the medium breakpoint. */
+.tabs-layout {
+  display: grid;
+  gap: var(--space-4);
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+}
+
+.tabs--vertical {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  gap: var(--space-1);
+}
+
+.tabs--vertical [role="tab"] {
+  inline-size: 100%;
+  text-align: start;
+  border-block-end: 0;
+  border-inline-start: var(--tab-indicator-width) solid transparent;
+}
+
+.tabs--vertical [role="tab"][aria-selected="true"] {
+  border-inline-start-color: var(--color-primary);
+  border-block-end-color: transparent;
+  background: var(--color-surface-muted);
+}
+
+.tabs-layout__panel {
+  min-inline-size: 0;
+}
+
+@media (min-width: 48rem) {
+  .tabs-layout {
+    grid-template-columns: var(--settings-nav-width) minmax(0, 1fr);
+  }
+
+  .tabs--vertical {
+    border-block-end: 0;
+    border-inline-end: var(--border-width) solid var(--color-border);
+  }
+
+  .tabs-layout > .tabs--vertical,
+  .tabs-layout > .tabs-layout__panel {
+    grid-row: 1;
+  }
+
+  .tabs-layout > .tabs--vertical {
+    grid-column: 1;
+  }
+
+  .tabs-layout > .tabs-layout__panel {
+    grid-column: 2;
+  }
+}
+
 /* Save/Cancel bar for forms; stays visible at the bottom of the viewport while a long form scrolls. */
 .form-actions {
   position: sticky;

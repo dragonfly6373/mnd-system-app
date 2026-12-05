@@ -24,8 +24,10 @@ export function LinkTabs({ label, items }) {
  * only the selected tab is in the Tab sequence, and its panel follows in the Tab order.
  * `tabs`: [{ id, label, panel, disabled? }]. Controlled with `selected` + `onSelect(id)`, or `defaultSelected`.
  * Panels stay mounted (hidden) so their state survives switching.
+ * `orientation="vertical"` makes a left column of tabs (aria-orientation): Up/Down replace Left/Right, Home/End stay.
  */
-export function Tabs({ label, tabs, selected, defaultSelected, onSelect }) {
+export function Tabs({ label, tabs, selected, defaultSelected, onSelect, orientation = 'horizontal' }) {
+  const vertical = orientation === 'vertical';
   const baseId = useId();
   const [inner, setInner] = useState(defaultSelected ?? tabs.find((t) => !t.disabled)?.id);
   const current = selected ?? inner;
@@ -41,8 +43,8 @@ export function Tabs({ label, tabs, selected, defaultSelected, onSelect }) {
     const enabled = tabs.filter((t) => !t.disabled);
     const index = enabled.findIndex((t) => t.id === current);
     const target = {
-      ArrowRight: enabled[(index + 1) % enabled.length],
-      ArrowLeft: enabled[(index - 1 + enabled.length) % enabled.length],
+      [vertical ? 'ArrowDown' : 'ArrowRight']: enabled[(index + 1) % enabled.length],
+      [vertical ? 'ArrowUp' : 'ArrowLeft']: enabled[(index - 1 + enabled.length) % enabled.length],
       Home: enabled[0],
       End: enabled[enabled.length - 1],
     }[event.key];
@@ -52,8 +54,8 @@ export function Tabs({ label, tabs, selected, defaultSelected, onSelect }) {
   };
 
   return (
-    <div className="stack">
-      <div role="tablist" aria-label={label} className="tabs" onKeyDown={onKeyDown}>
+    <div className={vertical ? 'tabs-layout' : 'stack'}>
+      <div role="tablist" aria-label={label} aria-orientation={orientation} className={vertical ? 'tabs tabs--vertical' : 'tabs'} onKeyDown={onKeyDown}>
         {tabs.map((tab) => (
           <button
             key={tab.id}
@@ -77,6 +79,7 @@ export function Tabs({ label, tabs, selected, defaultSelected, onSelect }) {
           role="tabpanel"
           id={`${baseId}-panel-${tab.id}`}
           aria-labelledby={`${baseId}-tab-${tab.id}`}
+          className={vertical ? 'tabs-layout__panel' : undefined}
           hidden={tab.id !== current}
           tabIndex={0}
         >

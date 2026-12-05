@@ -55,6 +55,37 @@ describe('Tabs (APG, automatic activation)', () => {
     expect(onSelect).toHaveBeenCalledWith('history');
     expect(screen.getByRole('tab', { name: 'Items' }).getAttribute('aria-selected')).toBe('true'); // parent did not change it
   });
+
+  it('vertical: aria-orientation, Up/Down move and wrap, Left/Right are ignored, Home/End jump', async () => {
+    const { container } = render(<Tabs label="Sections" tabs={TABS} orientation="vertical" />);
+    expect(screen.getByRole('tablist').getAttribute('aria-orientation')).toBe('vertical');
+    const tab = (name) => screen.getByRole('tab', { name });
+    tab('Summary').focus();
+    fireEvent.keyDown(tab('Summary'), { key: 'ArrowRight' });
+    expect(tab('Summary').getAttribute('aria-selected')).toBe('true'); // horizontal keys do nothing
+    fireEvent.keyDown(tab('Summary'), { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(tab('Items'));
+    fireEvent.keyDown(tab('Items'), { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(tab('History')); // skipped the disabled tab
+    fireEvent.keyDown(tab('History'), { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(tab('Summary')); // wrapped
+    fireEvent.keyDown(tab('Summary'), { key: 'ArrowUp' });
+    expect(document.activeElement).toBe(tab('History')); // wrapped backwards
+    fireEvent.keyDown(tab('History'), { key: 'Home' });
+    expect(tab('Summary').getAttribute('aria-selected')).toBe('true');
+    fireEvent.keyDown(tab('Summary'), { key: 'End' });
+    expect(tab('History').getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByText('history panel').closest('[role="tabpanel"]').hidden).toBe(false);
+    expect(screen.getByText('items panel')).toBeTruthy(); // panels stay mounted
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('horizontal keeps Left/Right and ignores Up/Down', () => {
+    render(<Tabs label="Sections" tabs={TABS} />);
+    expect(screen.getByRole('tablist').getAttribute('aria-orientation')).toBe('horizontal');
+    fireEvent.keyDown(screen.getByRole('tab', { name: 'Summary' }), { key: 'ArrowDown' });
+    expect(screen.getByRole('tab', { name: 'Summary' }).getAttribute('aria-selected')).toBe('true');
+  });
 });
 
 describe('LinkTabs', () => {
