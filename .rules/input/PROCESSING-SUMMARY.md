@@ -72,3 +72,10 @@ These real platform routes have no section in the draft. Each is in the SAD:
 - `CONTEXT.md` (root) is rewritten as a short session entry point.
 - Decisions: [ADR-001](../adr/ADR-001-system-webapp-architecture.md), [ADR-002](../adr/ADR-002-scope-split-with-admin-webapp.md) (open).
 - The screen map and the "needs SYSTEM-REQ" list: [`specs/02-1_SAD_System_Webapp.md`](../specs/02-1_SAD_System_Webapp.md).
+
+## 5. Intake, run 16 (2026-12-05)
+
+- Copied `SYSTEM-DECISION-2026-12-05-pending-batch-answers.md` (user, pending question batch) to `input/`; the original stays in `/contracts/system-notes/`.
+- Items for this app: 9 (POS clients stay out of SYS-022: CONFIRMED), 10 (MFA reset asks for the typed IAM identity id `sub` until SR-05: CONFIRMED), 8 (information: browser-client self-registration stays in IAM configuration only; SYS-022 has no self-registration option).
+- Markers replaced with "confirmed by user decision 2026-12-05 (batch)": SYS-022 ledger (POS) and SYS-021 ledger (identity id). Backlog proposals stay proposals: IAM client list route, POS registration, SYS-024 after SR-05.
+- Other items of the batch concern IAM, notification, admin, store and market; no action here. Docs only, no tests run (full suite: not run, scoped per testing plan).
