@@ -2,10 +2,10 @@ import { useRef, useState } from 'react';
 import { Alert } from '@common/components/ui/Alert.jsx';
 import { Button, LinkButton } from '@common/components/ui/Button.jsx';
 import { Card } from '@common/components/ui/Card.jsx';
+import { CopyableSecretField } from '@common/components/ui/CopyableSecretField.jsx';
 import { ConfirmDialog } from '@common/components/ui/ConfirmDialog.jsx';
 import { UnsavedChangesPrompt } from '@common/components/ui/UnsavedChangesPrompt.jsx';
 import { LoadingState } from '@common/components/feedback/LoadingState.jsx';
-import { useNotify } from '@common/components/notifications/NotificationProvider.jsx';
 import { useUnsavedChanges } from '@common/hooks/useUnsavedChanges.js';
 import { CodeField } from '../components/CodeField.jsx';
 import { QrSlot } from '../components/QrSlot.jsx';
@@ -35,7 +35,6 @@ function Problem({ problem }) {
  */
 export function MfaSetupPage() {
   const { me, isLoading, error } = useCurrentIdentity();
-  const { notify } = useNotify();
   const [view, setView] = useState(null); // null = decided by the identity
   const [enrollment, setEnrollment] = useState(null); // { factorId, secret, otpauthUri, expiresAt }
   const [codes, setCodes] = useState(null); // { codes, source: 'enrollment' | 'rotation' }
@@ -94,14 +93,6 @@ export function MfaSetupPage() {
     setConfirmRotate(false);
     run(rotate, undefined, 'rotate', () => setView('rotated'));
   };
-  const copySecret = async () => {
-    try {
-      await navigator.clipboard.writeText(enrollment.secret);
-      notify({ tone: 'success', title: MFA_COPY.copied });
-    } catch {
-      notify({ tone: 'warning', title: MFA_COPY.copyFailed });
-    }
-  };
 
   if (view === null && isLoading) return <LoadingState label="Loading your account…" />;
   const current = view ?? (me && !error ? (me.mfaEnabled ? 'already' : 'intro') : 'unknown');
@@ -128,14 +119,19 @@ export function MfaSetupPage() {
       <Card title={MFA_COPY.stepScan}>
         <p className="text-muted">{MFA_COPY.stepScanHelp}</p>
         <QrSlot uri={uri} />
-        <p>
-          <span className="text-small text-muted">{MFA_COPY.secretLabel}</span><br />
-          <code className="text-mono" aria-label={MFA_COPY.secretLabel}>{groupSecret(enrollment.secret)}</code>
-        </p>
-        <div className="inline">
-          <Button icon="content-copy" onClick={copySecret}>{MFA_COPY.copySecret}</Button>
-          {uri && <a className="button" href={uri}>{MFA_COPY.openApp}</a>}
+        <div className="stack">
+          <span className="text-small text-muted" aria-hidden="true">{MFA_COPY.secretLabel}</span>
+          <CopyableSecretField
+            value={groupSecret(enrollment.secret)}
+            copyValue={enrollment.secret}
+            label={MFA_COPY.secretLabel}
+            copyLabel={MFA_COPY.copySecret}
+            copiedTitle={MFA_COPY.copied}
+            failedTitle={MFA_COPY.copyFailed}
+            failedBody=""
+          />
         </div>
+        {uri && <div className="inline"><a className="button" href={uri}>{MFA_COPY.openApp}</a></div>}
         {enrollment.expiresAt && <p className="text-small text-muted">{MFA_COPY.expiresAt(timeFormat.format(new Date(enrollment.expiresAt)))}</p>}
         <Problem problem={problem} />
         {retry ? (

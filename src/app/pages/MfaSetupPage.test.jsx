@@ -57,7 +57,7 @@ describe('MFA setup screen (SYS-045)', () => {
     const { stub, bodies, services, tokenSource, container } = await open({ table: { [ENROLL]: json(201, enrollment()), [CONFIRM]: ok({ factorId: 'f1', codes: CODES }) } });
     await start();
 
-    expect(screen.getByLabelText('Setup key').textContent).toBe('JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP');
+    expect(screen.getByLabelText('Setup key').value).toBe('JBSW Y3DP EHPK 3PXP JBSW Y3DP EHPK 3PXP');
     expect(screen.getByRole('link', { name: 'Open in authenticator app' }).getAttribute('href')).toBe(URI);
     const qr = await screen.findByRole('img', { name: 'QR code for the authenticator app setup' });
     expect(qr.getAttribute('src')).toBe('data:image/png;base64,QR');
@@ -162,7 +162,7 @@ describe('MFA setup screen (SYS-045)', () => {
     confirmCode();
     expect(await screen.findByText('This setup has expired')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Start again' }));
-    await waitFor(() => expect(screen.getByLabelText('Setup key').textContent).toBe('NEWS ECRE TNEW SECR'));
+    await waitFor(() => expect(screen.getByLabelText('Setup key').value).toBe('NEWS ECRE TNEW SECR'));
     expect(bodies.filter((entry) => entry.key === ENROLL)).toHaveLength(2);
     expect(screen.queryByText('This setup has expired')).toBeNull();
   });
