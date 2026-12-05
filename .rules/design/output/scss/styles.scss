@@ -1,4 +1,4 @@
-@use "variables";
+@use "variables" as tokens;
 @use "fonts";
 @use "layout";
 @use "icons";
@@ -784,7 +784,7 @@ progress {
   min-inline-size: 0;
 }
 
-@media (min-width: 48rem) {
+@media (min-width: tokens.$breakpoint-medium) {
   .tabs-layout {
     grid-template-columns: var(--settings-nav-width) minmax(0, 1fr);
   }
