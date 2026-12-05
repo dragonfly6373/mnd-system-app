@@ -12,6 +12,7 @@ const STEP_UP = 'POST /auth/step-up/totp';
 const SECRET = 'cs_SECRET_VALUE_123';
 const STEP_UP_REQUIRED = () => fail(403, 'STEP_UP_REQUIRED', 'Step-up verification is required');
 const proofFor = (targetRef) => ok({ stepUpToken: 'proof-1', action: 'PLATFORM_ROLE_CHANGE', targetRef, method: 'TOTP', expiresAt: '2099-01-01T00:00:00Z' });
+const pick = (name) => fireEvent.click(screen.getByRole('tab', { name }));
 const dialog = (name) => screen.findByRole('dialog', { name });
 
 async function open(handlers = {}, options = {}) {
@@ -30,6 +31,41 @@ async function verify() {
 describe('Client provisioning screen (SYS-022)', () => {
   beforeEach(() => { vi.stubEnv('VITE_IAM_ROUTES_LIVE', 'true'); Object.assign(navigator, { clipboard: { writeText: vi.fn(async () => {}) } }); });
   afterEach(() => { cleanup(); vi.unstubAllEnvs(); });
+
+  it('shows the three forms as left-side vertical tabs, service first, and switching keeps typed input', async () => {
+    const { container } = await open();
+    const list = screen.getByRole('tablist', { name: 'Client provisioning' });
+    expect(list.getAttribute('aria-orientation')).toBe('vertical');
+    expect(within(list).getAllByRole('tab').map((tab) => tab.textContent)).toEqual(['Register a service client', 'Register a Mini App client', 'Rotate a client secret']);
+    expect(screen.getByRole('tab', { name: 'Register a service client' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.queryByRole('button', { name: 'Register Mini App client' })).toBeNull(); // hidden panel
+    fireEvent.change(screen.getByLabelText(/^Service client ID/), { target: { value: 'keep-me' } });
+    pick('Rotate a client secret');
+    expect(screen.getByRole('button', { name: 'Rotate secret' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Register service client' })).toBeNull();
+    pick('Register a service client');
+    expect(screen.getByLabelText(/^Service client ID/).value).toBe('keep-me');
+    expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('opens the tab named by ?tab= and falls back to the service tab for an unknown value', async () => {
+    renderApp({ path: '/security/clients?tab=rotate', iamLive: true });
+    await screen.findByRole('button', { name: 'Rotate secret' });
+    expect(screen.getByRole('tab', { name: 'Rotate a client secret' }).getAttribute('aria-selected')).toBe('true');
+    cleanup();
+    renderApp({ path: '/security/clients?tab=nope', iamLive: true });
+    await screen.findByRole('button', { name: 'Register service client' });
+    expect(screen.getByRole('tab', { name: 'Register a service client' }).getAttribute('aria-selected')).toBe('true');
+  });
+
+  it('keeps the selected tab in the URL query', async () => {
+    const { router } = await open();
+    pick('Register a Mini App client');
+    await screen.findByRole('button', { name: 'Register Mini App client' });
+    expect(router.state.location.search).toBe('?tab=mini-app');
+    pick('Rotate a client secret');
+    expect(router.state.location.search).toBe('?tab=rotate');
+  });
 
   it('is stubbed (no screen, no request) while the IAM routes are not live', async () => {
     vi.stubEnv('VITE_IAM_ROUTES_LIVE', '');
@@ -130,6 +166,7 @@ describe('Client provisioning screen (SYS-022)', () => {
     const { stub } = await open({
       [MINI]: () => { count += 1; return new Promise((resolve) => { release = () => resolve(json(201, { clientId: 'mini-1' })); }); },
     });
+    pick('Register a Mini App client');
     fireEvent.change(screen.getByLabelText(/^Mini App client ID/), { target: { value: 'mini-1' } });
     fireEvent.click(screen.getByRole('button', { name: 'Register Mini App client' }));
     const confirm = await dialog('Register this Mini App client?');
@@ -149,6 +186,7 @@ describe('Client provisioning screen (SYS-022)', () => {
       [ROTATE]: (request) => { proofs.push(request.headers.get('X-Step-Up-Token')); return proofs.length === 1 ? STEP_UP_REQUIRED() : ok({ clientId: 'store-api', clientSecret: SECRET }); },
       [STEP_UP]: proofFor('client:store-api'),
     });
+    pick('Rotate a client secret');
     fireEvent.change(screen.getByLabelText(/^Client ID to rotate/), { target: { value: 'store-api' } });
     fireEvent.click(screen.getByRole('button', { name: 'Rotate secret' }));
     const confirm = await dialog('Rotate this client secret?');
@@ -161,6 +199,7 @@ describe('Client provisioning screen (SYS-022)', () => {
 
   it('explains an unknown client on rotation (404)', async () => {
     await open({ [ROTATE]: fail(404, 'NOT_FOUND', 'Machine client was not found') });
+    pick('Rotate a client secret');
     fireEvent.change(screen.getByLabelText(/^Client ID to rotate/), { target: { value: 'store-api' } });
     fireEvent.click(screen.getByRole('button', { name: 'Rotate secret' }));
     fireEvent.click(within(await dialog('Rotate this client secret?')).getByRole('button', { name: 'Rotate secret' }));
@@ -169,6 +208,7 @@ describe('Client provisioning screen (SYS-022)', () => {
 
   it('explains a refusal (403) without leaking the secret field', async () => {
     await open({ [MINI]: fail(403, 'FORBIDDEN', 'The platform.iam.clients.manage permission is required') });
+    pick('Register a Mini App client');
     fireEvent.change(screen.getByLabelText(/^Mini App client ID/), { target: { value: 'mini-1' } });
     fireEvent.click(screen.getByRole('button', { name: 'Register Mini App client' }));
     fireEvent.click(within(await dialog('Register this Mini App client?')).getByRole('button', { name: 'Register client' }));

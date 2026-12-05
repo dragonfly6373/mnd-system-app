@@ -48,6 +48,7 @@ test('client provisioning: service client with step-up, secret shown once, then 
   });
   backend.on('POST /auth/step-up/totp', async (request) => { stepUps.push(request.postDataJSON()); return proof('client:store-api'); });
 
+  await expect(page.getByRole('tab', { name: 'Register a service client', exact: true })).toHaveAttribute('aria-selected', 'true');
   await noSidewaysScroll(page);
   expect(await axeViolations(page), 'axe on the empty forms').toEqual([]);
   await page.getByRole('textbox', { name: 'Service client ID (required)', exact: true }).fill('store-api');
@@ -95,6 +96,7 @@ test('client provisioning: Mini App client (no secret) and secret rotation', asy
   });
   backend.on('POST /auth/step-up/totp', proof('client:store-api'));
 
+  await click(page, page.getByRole('tab', { name: 'Register a Mini App client', exact: true }), 'the Mini App tab');
   await page.getByRole('textbox', { name: 'Mini App client ID (required)', exact: true }).fill('mini-1');
   await click(page, page.getByRole('button', { name: 'Register Mini App client', exact: true }), 'the Mini App register button');
   await click(page, page.getByRole('dialog', { name: 'Register this Mini App client?' }).getByRole('button', { name: 'Register client', exact: true }), 'the Mini App confirm button');
@@ -104,6 +106,7 @@ test('client provisioning: Mini App client (no secret) and secret rotation', asy
   const dismiss = page.getByRole('button', { name: 'Dismiss: Mini App client registered', exact: true });
   if (await dismiss.isVisible()) await dismiss.click(); // the toast may cover the form below on phone width
 
+  await click(page, page.getByRole('tab', { name: 'Rotate a client secret', exact: true }), 'the rotate tab');
   await page.getByRole('textbox', { name: 'Client ID to rotate (required)', exact: true }).fill('store-api');
   await click(page, page.getByRole('button', { name: 'Rotate secret', exact: true }), 'the rotate button');
   await click(page, page.getByRole('dialog', { name: 'Rotate this client secret?' }).getByRole('button', { name: 'Rotate secret', exact: true }), 'the rotate confirm button');
